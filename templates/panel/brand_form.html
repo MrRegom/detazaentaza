@@ -1,0 +1,62 @@
+{% extends "panel/base_panel.html" %}
+
+{% block title %}Marca y fotos principales | Panel{% endblock %}
+
+{% block panel_content %}
+<div class="panel-page-head">
+  <div>
+    <h1>Marca y fotos principales</h1>
+    <p>Reemplaza aquí el logo oficial, la foto de portada del hero y el retrato de Natali sin tocar código.</p>
+  </div>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="panel-form-layout" novalidate>
+  {% csrf_token %}
+  <section class="panel-section-card">
+    <h2>Imágenes oficiales</h2>
+    <div class="form-grid">
+      <div class="field field--full">
+        <label for="{{ form.logo_image.id_for_label }}">{{ form.logo_image.label }}</label>
+        {{ form.logo_image }}
+        {% if form.logo_image.errors %}<p class="field-error">{{ form.logo_image.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="field field--full">
+        <label for="{{ form.hero_image.id_for_label }}">{{ form.hero_image.label }}</label>
+        {{ form.hero_image }}
+        {% if form.hero_image.errors %}<p class="field-error">{{ form.hero_image.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="field field--full">
+        <label for="{{ form.founder_image.id_for_label }}">{{ form.founder_image.label }}</label>
+        {{ form.founder_image }}
+        {% if form.founder_image.errors %}<p class="field-error">{{ form.founder_image.errors.0 }}</p>{% endif %}
+      </div>
+    </div>
+  </section>
+
+  <section class="panel-section-card">
+    <h2>Datos de contacto</h2>
+    <div class="form-grid">
+      <div class="field">
+        <label for="{{ form.whatsapp_display.id_for_label }}">{{ form.whatsapp_display.label }}</label>
+        {{ form.whatsapp_display }}
+      </div>
+      <div class="field">
+        <label for="{{ form.whatsapp_number.id_for_label }}">{{ form.whatsapp_number.label }}</label>
+        {{ form.whatsapp_number }}
+      </div>
+      <div class="field">
+        <label for="{{ form.instagram_handle.id_for_label }}">{{ form.instagram_handle.label }}</label>
+        {{ form.instagram_handle }}
+      </div>
+      <div class="field">
+        <label for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+        {{ form.email }}
+      </div>
+    </div>
+  </section>
+
+  <div class="panel-submit-bar">
+    <button type="submit" class="panel-btn panel-btn--primary">Guardar marca</button>
+  </div>
+</form>
+{% endblock %}

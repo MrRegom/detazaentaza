@@ -1,0 +1,215 @@
+{% extends "panel/base_panel.html" %}
+{% load static landing_tags %}
+
+{% block title %}{% if is_new %}Nuevo taller{% else %}Editar taller{% endif %} | Panel{% endblock %}
+
+{% block panel_content %}
+<div class="panel-page-head">
+  <div>
+    <h1>{% if is_new %}Crear taller{% else %}Editar taller{% endif %}</h1>
+    <p>Los cambios se reflejan de inmediato en la sección “Próximos talleres” de la landing.</p>
+  </div>
+  <a href="{% url 'landing:panel_dashboard' %}" class="panel-btn panel-btn--ghost">← Volver</a>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="panel-form-layout" novalidate>
+  {% csrf_token %}
+
+  {% if form.non_field_errors %}
+    <div class="panel-alert panel-alert--error">
+      {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+    </div>
+  {% endif %}
+
+  <section class="panel-section-card">
+    <h2>Información principal</h2>
+    <div class="form-grid">
+      <div class="field field--full">
+        <label for="{{ form.title.id_for_label }}">{{ form.title.label }}</label>
+        {{ form.title }}
+        {% if form.title.errors %}<p class="field-error">{{ form.title.errors.0 }}</p>{% endif %}
+      </div>
+
+      <div class="field">
+        <label for="{{ form.slot_role.id_for_label }}">{{ form.slot_role.label }}</label>
+        {{ form.slot_role }}
+      </div>
+
+      <div class="field">
+        <label for="{{ form.status.id_for_label }}">{{ form.status.label }}</label>
+        {{ form.status }}
+      </div>
+
+      <div class="field field--full">
+        <label for="{{ form.summary.id_for_label }}">{{ form.summary.label }}</label>
+        {{ form.summary }}
+        <span class="field-help">{{ form.summary.help_text }}</span>
+        {% if form.summary.errors %}<p class="field-error">{{ form.summary.errors.0 }}</p>{% endif %}
+      </div>
+
+      <div class="field">
+        <label for="{{ form.duration_text.id_for_label }}">{{ form.duration_text.label }}</label>
+        {{ form.duration_text }}
+      </div>
+
+      <div class="field">
+        <label for="{{ form.order.id_for_label }}">{{ form.order.label }}</label>
+        {{ form.order }}
+      </div>
+
+      <div class="field field--check">
+        {{ form.is_featured_on_landing }}
+        <label for="{{ form.is_featured_on_landing.id_for_label }}">{{ form.is_featured_on_landing.label }}</label>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel-section-card">
+    <h2>Fotografía cambiante del taller</h2>
+    <div class="upload-preview-layout">
+      <div class="upload-preview-box">
+        {% if workshop.cover_image %}
+          <img id="cover-preview-img" src="{{ workshop.cover_image.url }}" alt="Vista previa actual">
+        {% else %}
+          <img id="cover-preview-img" src="{% static workshop.placeholder_variant|default:'current'|placeholder_static %}" alt="Ilustración de respaldo">
+        {% endif %}
+      </div>
+      <div class="form-grid">
+        <div class="field field--full">
+          <label for="{{ form.cover_image.id_for_label }}">{{ form.cover_image.label }}</label>
+          {{ form.cover_image }}
+          <span class="field-help">{{ form.cover_image.help_text }}</span>
+          {% if form.cover_image.errors %}<p class="field-error">{{ form.cover_image.errors.0 }}</p>{% endif %}
+        </div>
+
+        <div class="field field--full">
+          <label for="{{ form.cover_alt.id_for_label }}">{{ form.cover_alt.label }}</label>
+          {{ form.cover_alt }}
+        </div>
+
+        <div class="field field--full">
+          <label for="{{ form.placeholder_variant.id_for_label }}">{{ form.placeholder_variant.label }}</label>
+          {{ form.placeholder_variant }}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel-section-card">
+    <h2>Valor (opcional) y qué incluye</h2>
+    <div class="form-grid">
+      <div class="field field--check">
+        {{ form.show_price }}
+        <label for="{{ form.show_price.id_for_label }}">{{ form.show_price.label }}</label>
+      </div>
+
+      <div class="field">
+        <label for="{{ form.price_text.id_for_label }}">{{ form.price_text.label }}</label>
+        {{ form.price_text }}
+        <span class="field-help">{{ form.price_text.help_text }}</span>
+        {% if form.price_text.errors %}<p class="field-error">{{ form.price_text.errors.0 }}</p>{% endif %}
+      </div>
+
+      <div class="field field--full">
+        <label for="{{ form.includes_text.id_for_label }}">{{ form.includes_text.label }}</label>
+        {{ form.includes_text }}
+        <span class="field-help">{{ form.includes_text.help_text }}</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel-section-card">
+    <div class="section-row-head">
+      <div>
+        <h2>Fechas y cupos</h2>
+        <p class="panel-muted">Agrega una o varias fechas para este taller. Para talleres por confirmar, elige “Por confirmar (aviso)”.</p>
+      </div>
+      <button type="button" class="panel-btn panel-btn--ghost panel-btn--sm" data-add-formset="dates">
+        + Agregar fecha
+      </button>
+    </div>
+
+    {{ formset.management_form }}
+    <div class="formset-list" data-formset-container="dates">
+      {% for dform in formset %}
+        <div class="formset-row" data-formset-row>
+          {% for hidden in dform.hidden_fields %}{{ hidden }}{% endfor %}
+          {% if dform.non_field_errors %}
+            <div class="panel-alert panel-alert--error">{{ dform.non_field_errors }}</div>
+          {% endif %}
+          <div class="form-grid">
+            <div class="field">
+              <label for="{{ dform.display_date.id_for_label }}">{{ dform.display_date.label }}</label>
+              {{ dform.display_date }}
+              {% if dform.display_date.errors %}<p class="field-error">{{ dform.display_date.errors.0 }}</p>{% endif %}
+            </div>
+            <div class="field">
+              <label for="{{ dform.subtitle.id_for_label }}">{{ dform.subtitle.label }}</label>
+              {{ dform.subtitle }}
+            </div>
+            <div class="field">
+              <label for="{{ dform.availability.id_for_label }}">{{ dform.availability.label }}</label>
+              {{ dform.availability }}
+            </div>
+            <div class="field">
+              <label for="{{ dform.spots_label.id_for_label }}">{{ dform.spots_label.label }}</label>
+              {{ dform.spots_label }}
+            </div>
+            <div class="field field--full">
+              <label for="{{ dform.whatsapp_message.id_for_label }}">{{ dform.whatsapp_message.label }}</label>
+              {{ dform.whatsapp_message }}
+            </div>
+            <div class="field">
+              <label for="{{ dform.order.id_for_label }}">{{ dform.order.label }}</label>
+              {{ dform.order }}
+            </div>
+            {% if dform.instance.pk %}
+              <div class="field field--check">
+                {{ dform.DELETE }}
+                <label for="{{ dform.DELETE.id_for_label }}">Eliminar esta fecha</label>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <template id="dates-empty-template">
+      <div class="formset-row" data-formset-row>
+        {% for hidden in formset.empty_form.hidden_fields %}{{ hidden }}{% endfor %}
+        <div class="form-grid">
+          <div class="field">
+            <label for="{{ formset.empty_form.display_date.id_for_label }}">{{ formset.empty_form.display_date.label }}</label>
+            {{ formset.empty_form.display_date }}
+          </div>
+          <div class="field">
+            <label for="{{ formset.empty_form.subtitle.id_for_label }}">{{ formset.empty_form.subtitle.label }}</label>
+            {{ formset.empty_form.subtitle }}
+          </div>
+          <div class="field">
+            <label for="{{ formset.empty_form.availability.id_for_label }}">{{ formset.empty_form.availability.label }}</label>
+            {{ formset.empty_form.availability }}
+          </div>
+          <div class="field">
+            <label for="{{ formset.empty_form.spots_label.id_for_label }}">{{ formset.empty_form.spots_label.label }}</label>
+            {{ formset.empty_form.spots_label }}
+          </div>
+          <div class="field field--full">
+            <label for="{{ formset.empty_form.whatsapp_message.id_for_label }}">{{ formset.empty_form.whatsapp_message.label }}</label>
+            {{ formset.empty_form.whatsapp_message }}
+          </div>
+          <div class="field">
+            <label for="{{ formset.empty_form.order.id_for_label }}">{{ formset.empty_form.order.label }}</label>
+            {{ formset.empty_form.order }}
+          </div>
+        </div>
+      </div>
+    </template>
+  </section>
+
+  <div class="panel-submit-bar">
+    <button type="submit" class="panel-btn panel-btn--primary">Guardar cambios</button>
+    <a href="{% url 'landing:panel_dashboard' %}" class="panel-btn panel-btn--ghost">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

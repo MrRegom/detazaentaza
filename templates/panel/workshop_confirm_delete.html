@@ -1,0 +1,16 @@
+{% extends "panel/base_panel.html" %}
+
+{% block title %}Eliminar taller | Panel{% endblock %}
+
+{% block panel_content %}
+<section class="panel-section-card panel-confirm-card">
+  <h1>¿Eliminar “{{ workshop.title }}”?</h1>
+  <p class="panel-muted">Esta acción quitará el taller y sus fechas de la agenda pública. Si solo quieres ocultarlo temporalmente, edítalo y cambia su estado a “Borrador (oculto)”.</p>
+
+  <form method="post" class="panel-card-actions">
+    {% csrf_token %}
+    <button type="submit" class="panel-btn panel-btn--danger-solid">Sí, eliminar taller</button>
+    <a href="{% url 'landing:panel_dashboard' %}" class="panel-btn panel-btn--ghost">Cancelar</a>
+  </form>
+</section>
+{% endblock %}

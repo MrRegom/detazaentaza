@@ -1,0 +1,64 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Panel de gestión | De Taza en Taza{% endblock %}</title>
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#F5EFE7">
+  <link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Karla:wght@400;500;600;700&family=Vollkorn:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/panel.css' %}">
+</head>
+<body class="panel-body">
+  {% block shell %}
+    <header class="panel-header">
+      <div class="panel-container panel-header-inner">
+        <a class="panel-brand" href="{% url 'landing:panel_dashboard' %}">
+          {% if site.logo_image %}
+            <img src="{{ site.logo_image.url }}" alt="" width="34" height="34">
+          {% else %}
+            <img src="{% static 'img/real/logo.webp' %}" alt="" width="34" height="34">
+          {% endif %}
+          <span>De Taza en Taza · Gestión</span>
+        </a>
+
+        <div class="panel-header-actions">
+          <a class="panel-link-quiet" href="{% url 'landing:home' %}" target="_blank" rel="noopener noreferrer">Ver sitio</a>
+          <form method="post" action="{% url 'landing:panel_logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="panel-btn panel-btn--ghost panel-btn--sm">Salir</button>
+          </form>
+        </div>
+      </div>
+    </header>
+
+    <nav class="panel-tabs" aria-label="Secciones de gestión">
+      <div class="panel-container panel-tabs-inner">
+        <a href="{% url 'landing:panel_dashboard' %}" class="{% if active_tab == 'agenda' %}is-active{% endif %}">Agenda</a>
+        <a href="{% url 'landing:panel_album_list' %}" class="{% if active_tab == 'galeria' %}is-active{% endif %}">Galería</a>
+        <a href="{% url 'landing:panel_testimonial_list' %}" class="{% if active_tab == 'testimonios' %}is-active{% endif %}">Testimonios</a>
+        <a href="{% url 'landing:panel_brand' %}" class="{% if active_tab == 'marca' %}is-active{% endif %}">Marca y fotos</a>
+        <a href="{% url 'admin:index' %}">Admin completo</a>
+      </div>
+    </nav>
+
+    <main class="panel-main">
+      <div class="panel-container">
+        {% if messages %}
+          <div class="panel-alerts" role="status" aria-live="polite">
+            {% for message in messages %}
+              <div class="panel-alert panel-alert--{{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        {% block panel_content %}{% endblock %}
+      </div>
+    </main>
+  {% endblock %}
+  <script src="{% static 'js/panel.js' %}" defer></script>
+</body>
+</html>

@@ -1,0 +1,544 @@
+{% extends "base.html" %}
+{% load static landing_tags %}
+
+{% block content %}
+<header class="site-header" data-header>
+  <div class="container header-inner">
+    <a class="brand" href="#inicio" aria-label="{{ site.brand_name }} - Inicio">
+      <span class="brand-mark-wrap">
+        {% if site.logo_image %}
+          <img class="brand-mark" src="{{ site.logo_image.url }}" alt="Logo de {{ site.brand_name }}" width="46" height="46">
+        {% else %}
+          <img class="brand-mark" src="{% static 'img/real/logo.webp' %}" alt="Logo oficial de {{ site.brand_name }}" width="46" height="46">
+        {% endif %}
+      </span>
+      <span class="brand-text">
+        <span class="brand-name">{{ site.brand_name }}</span>
+        <span class="brand-mini">TÉ · CREATIVIDAD · AUTOCUIDADO</span>
+      </span>
+    </a>
+
+    <button
+      class="menu-toggle"
+      type="button"
+      aria-expanded="false"
+      aria-controls="nav-principal"
+      aria-label="Abrir menú de navegación"
+      data-menu-toggle
+    >
+      <svg class="icon-menu" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+        <line x1="4" y1="7" x2="20" y2="7"></line>
+        <line x1="4" y1="12" x2="20" y2="12"></line>
+        <line x1="4" y1="17" x2="20" y2="17"></line>
+      </svg>
+      <svg class="icon-close" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+        <line x1="6" y1="6" x2="18" y2="18"></line>
+        <line x1="18" y1="6" x2="6" y2="18"></line>
+      </svg>
+    </button>
+
+    <nav class="site-nav" id="nav-principal" aria-label="Navegación principal" data-nav>
+      <a href="#inicio">Inicio</a>
+      <a href="#agenda">Agenda</a>
+      <a href="#experiencias">Experiencias</a>
+      <a href="#galeria">Galería</a>
+      <a href="#sobre-mi">Sobre mí</a>
+      <a href="#contacto">Contacto</a>
+      <a
+        href="{% wa_url site.whatsapp_number general_wa_msg %}"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="btn btn--primary btn--sm nav-cta"
+      >
+        Cotiza tu encuentro
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main id="contenido-principal">
+  <!-- HERO (estructura y paleta de la propuesta + fotos reales) -->
+  <section class="hero" id="inicio">
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <p class="hero-descriptor">{{ site.descriptor }}</p>
+
+        <h1 class="hero-title">
+          La hora del té, <em>una pausa</em> para el alma.
+        </h1>
+
+        <p class="hero-body">
+          Talleres de journaling con té y una temática nueva cada mes. También
+          preparo experiencias creativas para tu empresa, tu despedida de soltera
+          o tu cumpleaños.
+        </p>
+
+        <div class="hero-actions">
+          <a
+            href="{% wa_url site.whatsapp_number general_wa_msg %}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn--primary btn--lg"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"></path>
+            </svg>
+            Escríbeme por WhatsApp
+          </a>
+          <a
+            href="{{ site.instagram_url }}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn--outline btn--lg"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="2" width="20" height="20" rx="5"></rect>
+              <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37Z"></path>
+              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+            </svg>
+            Mensaje por Instagram
+          </a>
+        </div>
+
+        <p class="hero-stamp">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a3 3 0 0 1 2.8 4.1 3 3 0 0 1 3.9 3.6 3 3 0 0 1-1.6 4.9 3 3 0 0 1-5.1 2.5 3 3 0 0 1-5.1-2.5 3 3 0 0 1-1.6-4.9A3 3 0 0 1 9.2 7.1 3 3 0 0 1 12 3Z"></path>
+            <circle cx="12" cy="12" r="2"></circle>
+          </svg>
+          <span>Sin experiencia previa: solo trae ganas de una pausa.</span>
+        </p>
+      </div>
+
+      <div class="hero-collage" aria-label="Fotografías reales de los talleres De Taza en Taza">
+        <figure class="polaroid polaroid--hero-tea">
+          <span class="washi-tape washi-tape--sage" aria-hidden="true"></span>
+          {% if site.hero_image %}
+            <img src="{{ site.hero_image.url }}" alt="Encuentro de té y journaling en De Taza en Taza" width="380" height="380">
+          {% else %}
+            <img src="{% static 'img/real/hero-tea.jpg' %}" alt="Taza amarilla con infusión azul y materiales de journaling" width="380" height="380">
+          {% endif %}
+          <figcaption>la hora del té</figcaption>
+        </figure>
+
+        <figure class="polaroid polaroid--hero-journal">
+          <span class="washi-tape washi-tape--coral" aria-hidden="true"></span>
+          <img src="{% static 'img/real/hero-journal.jpg' %}" alt="Página abierta de journal creativo de té Edición Florecer" width="440" height="330">
+          <figcaption>páginas con calma</figcaption>
+        </figure>
+
+        <figure class="polaroid polaroid--hero-group">
+          <span class="washi-tape washi-tape--gold" aria-hidden="true"></span>
+          <img src="{% static 'img/real/hero-group.jpg' %}" alt="Participantes sonriendo con sus journals terminados" width="420" height="340">
+          <figcaption>club journal</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- AGENDA AUTOGESTIONABLE: PROXIMOS TALLERES -->
+  <section class="section" id="agenda">
+    <div class="container">
+      <div class="section-head">
+        <h2>Próximos talleres</h2>
+        <p class="section-lead">
+          Cada taller tiene su temática y puede repetirse una o más veces en el mes.
+          Elige la fecha que te acomode y escríbenos.
+        </p>
+      </div>
+
+      {% if workshops %}
+        <div class="workshops-grid">
+          {% for workshop in workshops %}
+            {% include "landing/partials/workshop_card.html" with workshop=workshop site=site %}
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-panel">
+          <h3>Estamos preparando las próximas fechas</h3>
+          <p>Escríbenos por WhatsApp para enterarte antes de que se abran nuevos cupos.</p>
+          <a
+            href="{% wa_url site.whatsapp_number 'Hola Natali! Quiero saber cuándo se abren los próximos talleres.' %}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn--primary"
+          >
+            Consultar por WhatsApp
+          </a>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- EXPERIENCIAS: ELIGE TU PAUSA -->
+  <section class="section" id="experiencias">
+    <div class="container">
+      <div class="section-head section-head--split">
+        <h2>Elige tu pausa</h2>
+        <p class="section-lead">
+          Cuéntame qué tienes en mente y lo armamos a tu medida: grupo, fecha y temática.
+        </p>
+      </div>
+
+      <div class="experiences-grid">
+        {% for exp in experiences %}
+          <article class="experience-card">
+            <div class="experience-media experience-media--{{ exp.tone }}">
+              <img src="{% static exp.image %}" alt="{{ exp.image_alt }}" width="440" height="330" loading="lazy">
+              <span class="experience-pill">{{ exp.badge }}</span>
+            </div>
+
+            <div class="experience-body">
+              <h3>{{ exp.title }}</h3>
+              <p class="experience-summary">{{ exp.summary }}</p>
+
+              {% if exp.bullets %}
+                <ul class="mini-check-list">
+                  {% for point in exp.bullets %}
+                    <li>{{ point }}</li>
+                  {% endfor %}
+                </ul>
+              {% endif %}
+
+              {% if exp.detail %}
+                <details class="inline-detail">
+                  <summary>Ver detalle</summary>
+                  <p>{{ exp.detail }}</p>
+                </details>
+              {% endif %}
+
+              {% if exp.is_external %}
+                <a
+                  class="text-link experience-cta"
+                  href="{% wa_url site.whatsapp_number exp.wa_message %}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span>{{ exp.cta_label }}</span>
+                  <span aria-hidden="true">→</span>
+                </a>
+              {% else %}
+                <a class="text-link experience-cta" href="{{ exp.href }}">
+                  <span>{{ exp.cta_label }}</span>
+                  <span aria-hidden="true">→</span>
+                </a>
+              {% endif %}
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+
+      <div class="full-exp-strip">
+        <div class="full-exp-copy">
+          <h3>Servicio integral · Full Experience</h3>
+          <p>
+            Tú imaginas la ocasión, nosotras creamos la experiencia. También puedes
+            contratar solo la actividad que necesitas.
+          </p>
+        </div>
+        <ul class="full-exp-chips" aria-label="Componentes del servicio integral">
+          {% for label in full_experience_items %}
+            <li>{{ label }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ¿COMO RESERVO? -->
+  <section class="section" id="como-reservar">
+    <div class="container">
+      <div class="steps-card">
+        <span class="gingham-ribbon" aria-hidden="true"></span>
+        <h2>¿Cómo reservo?</h2>
+        <ol class="steps-list">
+          {% for step in booking_steps %}
+            <li>
+              <span class="step-num" aria-hidden="true">{{ step.number }}</span>
+              <div>
+                <h3>{{ step.title }}</h3>
+                <p>{{ step.text }}</p>
+              </div>
+            </li>
+          {% endfor %}
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- GALERIA: TALLERES ANTERIORES -->
+  <section class="section" id="galeria">
+    <div class="container">
+      <div class="section-head">
+        <h2>Talleres anteriores</h2>
+        <p class="section-lead">
+          Un vistazo a nuestras tardes de té, papelería y mesa compartida. Toca un recuerdo para ver las fotos.
+        </p>
+      </div>
+
+      <div class="gallery-grid" data-gallery-grid>
+        {% for album in albums %}
+          <figure class="polaroid polaroid--album polaroid--tilt-{{ forloop.counter }}" data-album-card>
+            <span class="washi-tape washi-tape--{{ album.tape_tone }}" aria-hidden="true"></span>
+            <button
+              type="button"
+              class="album-trigger"
+              data-album-open="{{ forloop.counter0 }}"
+              aria-label="Abrir galería de {{ album.title }}"
+            >
+              <div class="album-frame">
+                {% if album.cover_url %}
+                  <img src="{{ album.cover_url }}" alt="{{ album.title }}" width="480" height="360" loading="lazy">
+                {% else %}
+                  <img src="{% static 'img/real/gal-sep-1.jpg' %}" alt="{{ album.title }}" width="480" height="360" loading="lazy">
+                {% endif %}
+                <span class="photo-count-pill">
+                  {% if album.count > 0 %}
+                    {{ album.count }} {% if album.count == 1 %}foto{% else %}fotos{% endif %}
+                  {% else %}
+                    Próximamente
+                  {% endif %}
+                </span>
+              </div>
+              <figcaption>
+                <strong>{{ album.title }}</strong>
+                {% if album.subtitle %}
+                  <span>{{ album.subtitle }}</span>
+                {% endif %}
+              </figcaption>
+            </button>
+          </figure>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <!-- USTEDES / TESTIMONIOS -->
+  <section class="section" id="ustedes">
+    <div class="container">
+      <div class="section-head section-head--split">
+        <h2>Lo que dicen después de la pausa</h2>
+        <p class="section-lead">
+          Espacio para mensajes reales de participantes, tomados de la destacada
+          “Ustedes” en
+          <a href="{{ site.instagram_url }}" target="_blank" rel="noopener noreferrer">{{ site.instagram_handle }}</a>.
+        </p>
+      </div>
+
+      {% if testimonials %}
+        <div class="testimonials-grid">
+          {% for item in testimonials %}
+            <blockquote class="quote-card">
+              <span class="quote-mark" aria-hidden="true">“</span>
+              <p>{{ item.quote }}</p>
+              <footer>
+                {% if item.author_name %}<strong>{{ item.author_name }}</strong>{% endif %}
+                {% if item.context_label %}<span>{{ item.context_label }}</span>{% endif %}
+              </footer>
+            </blockquote>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="community-invite-card">
+          <div class="community-invite-copy">
+            <h3>Lo que viven quienes se sientan a nuestra mesa</h3>
+            <p>
+              En nuestra historia destacada <strong>“Ustedes”</strong> en Instagram guardamos fotos,
+              mensajes y páginas de journal que nos comparten después de cada encuentro.
+            </p>
+          </div>
+          <a
+            class="btn btn--outline"
+            href="{{ site.instagram_url }}"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Ver historias en {{ site.instagram_handle }}
+          </a>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- SOBRE MI: DETRAS DE CADA TAZA -->
+  <section class="section" id="sobre-mi">
+    <div class="container about-grid">
+      <div class="about-media">
+        <figure class="polaroid polaroid--founder">
+          <span class="washi-tape washi-tape--sage" aria-hidden="true"></span>
+          {% if site.founder_image %}
+            <img src="{{ site.founder_image.url }}" alt="Natali Carcey, fundadora de De Taza en Taza" width="380" height="450" loading="lazy">
+          {% else %}
+            <img src="{% static 'img/real/founder-natali.jpg' %}" alt="Natali Carcey, Trabajadora Social y fundadora de De Taza en Taza" width="380" height="450" loading="lazy">
+          {% endif %}
+          <figcaption>detrás de cada taza</figcaption>
+        </figure>
+      </div>
+
+      <div class="about-copy">
+        <h2>Detrás de cada taza</h2>
+        <p class="about-role">
+          ¡Hola! Soy Natali. Trabajadora Social, creadora y facilitadora de experiencias en De Taza en Taza.
+        </p>
+        <p>
+          Me apasiona crear espacios donde la creatividad, los pequeños rituales y los momentos
+          compartidos se convierten en experiencias especiales.
+        </p>
+        <p>
+          Soy metódica, organizada y detallista. Disfruto planificar cada encuentro, cuidar la
+          estética visual, combinar colores, preparar materiales y dar vida a propuestas donde
+          cada elemento tiene un lugar.
+        </p>
+        <p>
+          Creo que la magia de una experiencia está también en esos pequeños detalles que hacen
+          que alguien se sienta especial.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA FINAL / CONTACTO -->
+  <section class="section" id="contacto">
+    <div class="container">
+      <div class="contact-card">
+        <span class="gingham-ribbon" aria-hidden="true"></span>
+        <div class="contact-copy">
+          <img
+            class="contact-seal"
+            src="{% if site.logo_image %}{{ site.logo_image.url }}{% else %}{% static 'img/real/logo.webp' %}{% endif %}"
+            alt=""
+            width="54"
+            height="54"
+          >
+          <h2>¿Preparamos tu próxima pausa?</h2>
+          <p class="contact-lead">
+            Escríbeme y te cuento fechas, cupos y cómo armar una experiencia a tu medida
+            para tu grupo, celebración o empresa en la Región de Valparaíso.
+          </p>
+
+          <div class="contact-actions">
+            <a
+              href="{% wa_url site.whatsapp_number general_wa_msg %}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn--primary btn--lg"
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"></path>
+              </svg>
+              Escríbeme por WhatsApp
+            </a>
+            <a
+              href="{{ site.instagram_url }}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn--outline-blush btn--lg"
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="2" width="20" height="20" rx="5"></rect>
+                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37Z"></path>
+                <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+              </svg>
+              {{ site.instagram_handle }}
+            </a>
+          </div>
+
+          <p class="contact-note">
+            Las cotizaciones se preparan de manera personalizada según el tipo de experiencia,
+            cantidad de participantes y servicios requeridos.
+          </p>
+        </div>
+
+        <dl class="contact-details">
+          <div>
+            <dt>WhatsApp</dt>
+            <dd>
+              <a href="{% wa_url site.whatsapp_number general_wa_msg %}" target="_blank" rel="noopener noreferrer">
+                {{ site.whatsapp_display }}
+              </a>
+            </dd>
+          </div>
+          <div>
+            <dt>Instagram</dt>
+            <dd>
+              <a href="{{ site.instagram_url }}" target="_blank" rel="noopener noreferrer">
+                {{ site.instagram_handle }}
+              </a>
+            </dd>
+          </div>
+          <div>
+            <dt>Correo</dt>
+            <dd><a href="mailto:{{ site.email }}">{{ site.email }}</a></dd>
+          </div>
+          <div>
+            <dt>Cobertura</dt>
+            <dd>{{ site.location_label }}</dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- FOOTER -->
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <div class="footer-brand">
+      {% if site.logo_image %}
+        <img class="footer-mark" src="{{ site.logo_image.url }}" alt="Logo de {{ site.brand_name }}" width="42" height="42">
+      {% else %}
+        <img class="footer-mark" src="{% static 'img/real/logo.webp' %}" alt="Logo de {{ site.brand_name }}" width="42" height="42">
+      {% endif %}
+      <div>
+        <strong>© 2026 {{ site.brand_name }}</strong>
+        <p>Té · Creatividad · Autocuidado · {{ site.descriptor }}</p>
+      </div>
+    </div>
+
+    <a class="footer-manage-link" href="{% url 'landing:panel_dashboard' %}">Gestionar agenda</a>
+  </div>
+</footer>
+
+<a
+  class="whatsapp-fab"
+  href="{% wa_url site.whatsapp_number general_wa_msg %}"
+  target="_blank"
+  rel="noopener noreferrer"
+  aria-label="Escribir por WhatsApp a {{ site.brand_name }}"
+>
+  <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"></path>
+  </svg>
+  <span>WhatsApp</span>
+</a>
+
+<!-- LIGHTBOX ACCESIBLE -->
+<div class="lightbox" id="album-lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+  <div class="lightbox-backdrop" data-lightbox-close></div>
+  <div class="lightbox-dialog">
+    <div class="lightbox-header">
+      <div>
+        <h3 id="lightbox-title">Galería</h3>
+        <p id="lightbox-caption"></p>
+      </div>
+      <button type="button" class="lightbox-close" data-lightbox-close aria-label="Cerrar galería">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <div class="lightbox-stage">
+      <button type="button" class="lightbox-nav" data-lightbox-prev aria-label="Foto anterior">‹</button>
+      <div class="lightbox-frame" id="lightbox-frame"></div>
+      <div class="lightbox-empty" id="lightbox-empty" hidden>
+        <p>Este álbum aún no tiene fotografías cargadas.</p>
+      </div>
+      <button type="button" class="lightbox-nav" data-lightbox-next aria-label="Foto siguiente">›</button>
+    </div>
+    <p class="lightbox-counter" id="lightbox-counter"></p>
+  </div>
+</div>
+
+{{ albums|json_script:"albums-data" }}
+{% endblock %}

@@ -1,0 +1,195 @@
+"""Pruebas automatizadas de la landing y el panel autogestionable."""
+from io import BytesIO
+
+from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
+from django.test import TestCase
+from django.urls import reverse
+from PIL import Image
+
+from landing.models import PastWorkshopAlbum, Testimonial, Workshop, WorkshopDate
+
+
+def _make_test_image(name="test.png", color=(235, 161, 143)) -> SimpleUploadedFile:
+    buf = BytesIO()
+    Image.new("RGB", (200, 120), color=color).save(buf, format="PNG")
+    buf.seek(0)
+    return SimpleUploadedFile(name, buf.read(), content_type="image/png")
+
+
+class LandingTests(TestCase):
+    def setUp(self):
+        call_command("seed_initial_data")
+
+    def test_seed_is_idempotent(self):
+        call_command("seed_initial_data")
+        self.assertEqual(Workshop.objects.count(), 2)
+        self.assertEqual(PastWorkshopAlbum.objects.count(), 4)
+        self.assertEqual(Testimonial.objects.count(), 0)
+
+    def test_landing_renders_brief_invariants(self):
+        response = self.client.get(reverse("landing:home"))
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode("utf-8")
+
+        self.assertIn("Talleres, encuentros y experiencias creativas en torno al té", html)
+        self.assertIn("La hora del té,", html)
+        self.assertIn("una pausa", html)
+        self.assertIn("para el alma.", html)
+        self.assertIn("detazaentazacl@gmail.com", html)
+        self.assertIn("https://wa.me/56995234180?text=", html)
+        self.assertIn("@detaza_entaza", html)
+        self.assertIn("img/real/logo.webp", html)
+        self.assertIn("img/real/founder-natali.jpg", html)
+        self.assertIn("img/real/agenda-current.jpg", html)
+        self.assertIn("img/real/exp-equipos.jpg", html)
+        self.assertIn("img/real/exp-scrapbook.jpg", html)
+        self.assertIn("Journaling creativo &amp; Scrapbook", html)
+        self.assertIn("Edición Florecer", html)
+        self.assertNotIn("Aquí va el mensaje de una participante", html)
+        self.assertIn("Experiencias de té &amp; Degustaciones", html)
+        self.assertIn("Descubre nuevas variedades, conoce marcas colaboradoras", html)
+        self.assertIn("Cada sesión propone una temática especial, degustaciones", html)
+
+        # Criterio obligatorio del brief: eliminar completamente esta categoria
+        self.assertNotIn("Manualidades &amp; Proyectos creativos", html)
+        self.assertNotIn("Manualidades & Proyectos creativos", html)
+
+        # Sin precios fijos por defecto ni estilos/scripts embebidos
+        self.assertNotIn("$XX.XXX", html)
+        self.assertNotIn("<style", html.lower())
+        self.assertNotIn("<script>", html.lower())
+
+    def test_price_is_hidden_unless_explicitly_enabled(self):
+        workshop = Workshop.objects.first()
+        workshop.price_text = "$25.000"
+        workshop.show_price = False
+        workshop.save()
+
+        html_hidden = self.client.get(reverse("landing:home")).content.decode("utf-8")
+        self.assertNotIn("$25.000", html_hidden)
+
+        workshop.show_price = True
+        workshop.save()
+        html_visible = self.client.get(reverse("landing:home")).content.decode("utf-8")
+        self.assertIn("$25.000", html_visible)
+
+    def test_draft_workshop_is_not_public(self):
+        Workshop.objects.create(
+            title="Taller Secreto Borrador",
+            summary="No debe salir publicado",
+            status=Workshop.Status.DRAFT,
+            is_featured_on_landing=True,
+        )
+        html = self.client.get(reverse("landing:home")).content.decode("utf-8")
+        self.assertNotIn("Taller Secreto Borrador", html)
+
+
+class PanelTests(TestCase):
+    def setUp(self):
+        call_command("seed_initial_data")
+        user_model = get_user_model()
+        self.staff = user_model.objects.create_user(
+            username="natali",
+            password="SafePassword123!",
+            is_staff=True,
+        )
+        self.regular = user_model.objects.create_user(
+            username="visitante",
+            password="SafePassword123!",
+            is_staff=False,
+        )
+
+    def test_panel_requires_staff_login(self):
+        resp = self.client.get(reverse("landing:panel_dashboard"))
+        self.assertRedirects(resp, reverse("landing:panel_login"))
+
+        self.client.force_login(self.regular)
+        resp_regular = self.client.get(reverse("landing:panel_dashboard"))
+        self.assertRedirects(resp_regular, reverse("landing:panel_login"))
+
+    def test_staff_can_update_workshop_photo_and_dates(self):
+        self.client.force_login(self.staff)
+        workshop = Workshop.objects.order_by("order").first()
+        first_date = workshop.dates.first()
+
+        payload = {
+            "title": "Tea Journal Botánico",
+            "slot_role": Workshop.SlotRole.CURRENT,
+            "status": Workshop.Status.OPEN,
+            "summary": "Tarde de infusiones y collage natural.",
+            "cover_image": _make_test_image("taller.png"),
+            "cover_alt": "Ilustración del taller botánico",
+            "placeholder_variant": "current",
+            "duration_text": "2 h 30",
+            "show_price": "",
+            "price_text": "",
+            "includes_text": "Materiales incluidos\nTé de cortesía",
+            "is_featured_on_landing": "on",
+            "order": "1",
+            "dates-TOTAL_FORMS": "2",
+            "dates-INITIAL_FORMS": "1",
+            "dates-MIN_NUM_FORMS": "0",
+            "dates-MAX_NUM_FORMS": "1000",
+            "dates-0-id": str(first_date.pk),
+            "dates-0-workshop": str(workshop.pk),
+            "dates-0-display_date": "Sáb 16 ene",
+            "dates-0-subtitle": "16:00 – 18:30",
+            "dates-0-availability": WorkshopDate.Availability.AVAILABLE,
+            "dates-0-spots_label": "Quedan 4 cupos",
+            "dates-0-whatsapp_message": "",
+            "dates-0-order": "1",
+            "dates-1-id": "",
+            "dates-1-workshop": str(workshop.pk),
+            "dates-1-display_date": "",
+            "dates-1-subtitle": "",
+            "dates-1-availability": WorkshopDate.Availability.NOTIFY,
+            "dates-1-spots_label": "",
+            "dates-1-whatsapp_message": "",
+            "dates-1-order": "1",
+        }
+        resp = self.client.post(
+            reverse("landing:panel_workshop_edit", args=[workshop.pk]),
+            data=payload,
+            follow=True,
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertRedirects(resp, reverse("landing:panel_dashboard"))
+        workshop.refresh_from_db()
+        self.assertEqual(workshop.title, "Tea Journal Botánico")
+        self.assertTrue(bool(workshop.cover_image))
+
+        landing_html = self.client.get(reverse("landing:home")).content.decode("utf-8")
+        self.assertIn("Tea Journal Botánico", landing_html)
+        self.assertIn("Sáb 16 ene", landing_html)
+        self.assertIn("Quedan 4 cupos", landing_html)
+        self.assertIn(workshop.cover_image.url, landing_html)
+
+        # Limpiar archivo temporal creado en media/ durante el test
+        workshop.cover_image.delete(save=False)
+
+    def test_invalid_file_extension_rejected(self):
+        self.client.force_login(self.staff)
+        workshop = Workshop.objects.order_by("order").first()
+        bad_file = SimpleUploadedFile("script.txt", b"hello", content_type="text/plain")
+        resp = self.client.post(
+            reverse("landing:panel_workshop_edit", args=[workshop.pk]),
+            data={
+                "title": workshop.title,
+                "slot_role": workshop.slot_role,
+                "status": workshop.status,
+                "summary": workshop.summary,
+                "cover_image": bad_file,
+                "placeholder_variant": "current",
+                "includes_text": workshop.includes_text,
+                "is_featured_on_landing": "on",
+                "order": "1",
+                "dates-TOTAL_FORMS": "0",
+                "dates-INITIAL_FORMS": "0",
+                "dates-MIN_NUM_FORMS": "0",
+                "dates-MAX_NUM_FORMS": "1000",
+            },
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("cover_image", resp.context["form"].errors)

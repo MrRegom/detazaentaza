@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+
+# Django
+db.sqlite3
+db.sqlite3-journal
+media/
+staticfiles_build/
+staticfiles/
+
+# Env & IDE
+.env
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Material fuente privado / sin optimizar (las versiones web ya estan en static/img/real/)
+/img/
+/pdf/
+/docs/
+/Nueva carpeta/

@@ -1,0 +1,49 @@
+{% extends "panel/base_panel.html" %}
+{% load static %}
+
+{% block title %}Ingresar | De Taza en Taza{% endblock %}
+
+{% block shell %}
+<main class="panel-login-wrap">
+  <section class="panel-login-card">
+    <div class="panel-login-brand">
+      {% if site.logo_image %}
+        <img src="{{ site.logo_image.url }}" alt="" width="64" height="64">
+      {% else %}
+        <img src="{% static 'img/real/logo.webp' %}" alt="" width="64" height="64">
+      {% endif %}
+      <h1>Gestionar agenda</h1>
+      <p>Ingresa con tu cuenta para editar los próximos talleres, fotos y galería.</p>
+    </div>
+
+    {% if form.non_field_errors %}
+      <div class="panel-alert panel-alert--error">
+        {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+      </div>
+    {% endif %}
+
+    <form method="post" class="panel-form" novalidate>
+      {% csrf_token %}
+      <div class="field">
+        <label for="{{ form.username.id_for_label }}">Usuario</label>
+        {{ form.username }}
+        {% if form.username.errors %}<p class="field-error">{{ form.username.errors.0 }}</p>{% endif %}
+      </div>
+
+      <div class="field">
+        <label for="{{ form.password.id_for_label }}">Contraseña</label>
+        {{ form.password }}
+        {% if form.password.errors %}<p class="field-error">{{ form.password.errors.0 }}</p>{% endif %}
+      </div>
+
+      <button type="submit" class="panel-btn panel-btn--primary panel-btn--full">
+        Entrar al panel
+      </button>
+    </form>
+
+    <p class="panel-login-back">
+      <a href="{% url 'landing:home' %}">← Volver a la página principal</a>
+    </p>
+  </section>
+</main>
+{% endblock %}

@@ -1,0 +1,90 @@
+{% extends "panel/base_panel.html" %}
+
+{% block title %}{% if is_new %}Nuevo álbum{% else %}Editar álbum{% endif %} | Panel{% endblock %}
+
+{% block panel_content %}
+<div class="panel-page-head">
+  <div>
+    <h1>{% if is_new %}Crear álbum{% else %}Editar álbum: {{ album.title }}{% endif %}</h1>
+    <p>Sube la portada del recuerdo y agrega fotografías para la galería interactiva.</p>
+  </div>
+  <a href="{% url 'landing:panel_album_list' %}" class="panel-btn panel-btn--ghost">← Volver</a>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="panel-form-layout" novalidate>
+  {% csrf_token %}
+  <section class="panel-section-card">
+    <h2>Datos del álbum</h2>
+    <div class="form-grid">
+      <div class="field">
+        <label for="{{ form.title.id_for_label }}">{{ form.title.label }}</label>
+        {{ form.title }}
+        {% if form.title.errors %}<p class="field-error">{{ form.title.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="field">
+        <label for="{{ form.subtitle.id_for_label }}">{{ form.subtitle.label }}</label>
+        {{ form.subtitle }}
+      </div>
+      <div class="field">
+        <label for="{{ form.tape_tone.id_for_label }}">{{ form.tape_tone.label }}</label>
+        {{ form.tape_tone }}
+      </div>
+      <div class="field">
+        <label for="{{ form.order.id_for_label }}">{{ form.order.label }}</label>
+        {{ form.order }}
+      </div>
+      <div class="field field--full">
+        <label for="{{ form.description.id_for_label }}">{{ form.description.label }}</label>
+        {{ form.description }}
+      </div>
+      <div class="field field--full">
+        <label for="{{ form.cover_image.id_for_label }}">{{ form.cover_image.label }}</label>
+        {{ form.cover_image }}
+        {% if form.cover_image.errors %}<p class="field-error">{{ form.cover_image.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="field field--check">
+        {{ form.is_published }}
+        <label for="{{ form.is_published.id_for_label }}">{{ form.is_published.label }}</label>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel-section-card">
+    <h2>Fotos dentro del álbum</h2>
+    {{ formset.management_form }}
+    <div class="formset-list">
+      {% for pform in formset %}
+        <div class="formset-row">
+          {% for hidden in pform.hidden_fields %}{{ hidden }}{% endfor %}
+          <div class="form-grid">
+            <div class="field">
+              <label for="{{ pform.image.id_for_label }}">{{ pform.image.label }}</label>
+              {{ pform.image }}
+              {% if pform.image.errors %}<p class="field-error">{{ pform.image.errors.0 }}</p>{% endif %}
+            </div>
+            <div class="field">
+              <label for="{{ pform.caption.id_for_label }}">{{ pform.caption.label }}</label>
+              {{ pform.caption }}
+            </div>
+            <div class="field">
+              <label for="{{ pform.order.id_for_label }}">{{ pform.order.label }}</label>
+              {{ pform.order }}
+            </div>
+            {% if pform.instance.pk %}
+              <div class="field field--check">
+                {{ pform.DELETE }}
+                <label for="{{ pform.DELETE.id_for_label }}">Eliminar foto</label>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <div class="panel-submit-bar">
+    <button type="submit" class="panel-btn panel-btn--primary">Guardar álbum</button>
+    <a href="{% url 'landing:panel_album_list' %}" class="panel-btn panel-btn--ghost">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

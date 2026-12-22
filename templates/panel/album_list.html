@@ -1,0 +1,45 @@
+{% extends "panel/base_panel.html" %}
+{% load static %}
+
+{% block title %}Galería | Panel De Taza en Taza{% endblock %}
+
+{% block panel_content %}
+<div class="panel-page-head">
+  <div>
+    <h1>Galería / Talleres anteriores</h1>
+    <p>Organiza los álbumes polaroid y sube las fotos reales de tus encuentros.</p>
+  </div>
+  <a href="{% url 'landing:panel_album_new' %}" class="panel-btn panel-btn--primary">+ Nuevo álbum</a>
+</div>
+
+<div class="panel-card-grid">
+  {% for album in albums %}
+    <article class="panel-workshop-card">
+      <div class="panel-workshop-thumb">
+        {% if album.cover_image %}
+          <img src="{{ album.cover_image.url }}" alt="{{ album.title }}">
+        {% else %}
+          <img src="{% static 'img/real/gal-sep-1.jpg' %}" alt="">
+          <span class="thumb-note">Foto base</span>
+        {% endif %}
+      </div>
+      <div class="panel-workshop-info">
+        <div class="panel-badges">
+          <span class="badge badge--neutral">Cinta {{ album.get_tape_tone_display }}</span>
+          {% if album.is_published %}
+            <span class="badge badge--open">Visible</span>
+          {% else %}
+            <span class="badge badge--muted">Oculto</span>
+          {% endif %}
+        </div>
+        <h2>{{ album.title }}</h2>
+        <p class="panel-muted">{{ album.subtitle }}</p>
+        <p class="panel-meta-line">{{ album.photos.count }} foto(s) adicionales</p>
+        <div class="panel-card-actions">
+          <a href="{% url 'landing:panel_album_edit' album.pk %}" class="panel-btn panel-btn--primary panel-btn--sm">Editar y subir fotos</a>
+        </div>
+      </div>
+    </article>
+  {% endfor %}
+</div>
+{% endblock %}

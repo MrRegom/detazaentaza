@@ -1,0 +1,105 @@
+{% load static landing_tags %}
+<article class="workshop-card workshop-card--{{ workshop.status }}">
+  <div class="workshop-media workshop-media--{{ workshop.status }}">
+    {% if workshop.cover_image %}
+      <img
+        src="{{ workshop.cover_image.url }}"
+        alt="{{ workshop.display_alt }}"
+        width="640"
+        height="400"
+        loading="lazy"
+      >
+    {% else %}
+      <img
+        src="{% static workshop.placeholder_variant|placeholder_static %}"
+        alt="Fotografía de {{ workshop.title }}"
+        width="640"
+        height="400"
+        loading="lazy"
+      >
+    {% endif %}
+    <span class="status-pill status-pill--{{ workshop.status }}">
+      <span class="status-dot" aria-hidden="true"></span>
+      {{ workshop.get_status_display }}
+    </span>
+  </div>
+
+  <div class="workshop-body">
+    <h3 class="workshop-title">{{ workshop.title }}</h3>
+    <p class="workshop-summary">{{ workshop.summary }}</p>
+
+    <p class="workshop-meta-row">
+      <span>{{ workshop.get_slot_role_display|upper }}</span>
+      {% if workshop.duration_text %}
+        <span aria-hidden="true">·</span>
+        <span>{{ workshop.duration_text|upper }}</span>
+      {% endif %}
+      {% if workshop.show_price and workshop.price_text %}
+        <span aria-hidden="true">·</span>
+        <span class="workshop-price">VALOR {{ workshop.price_text }}</span>
+      {% endif %}
+    </p>
+
+    <div class="workshop-dates" aria-label="Fechas de {{ workshop.title }}">
+      {% for slot in workshop.dates.all %}
+        <div class="date-row">
+          <div class="date-info">
+            <div class="date-headline">
+              <strong class="date-display">{{ slot.display_date }}</strong>
+              {% if slot.spots_label %}
+                <span class="availability-tag availability-tag--{{ slot.availability }}">
+                  {{ slot.spots_label }}
+                </span>
+              {% else %}
+                <span class="availability-tag availability-tag--{{ slot.availability }}">
+                  {{ slot.get_availability_display }}
+                </span>
+              {% endif %}
+            </div>
+            {% if slot.subtitle %}
+              <span class="date-subtitle">{{ slot.subtitle }}</span>
+            {% endif %}
+          </div>
+
+          <a
+            href="{% wa_url site.whatsapp_number slot.built_whatsapp_message %}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn {% if slot.availability == 'available' %}btn--primary{% else %}btn--outline{% endif %} btn--full"
+          >
+            {{ slot.cta_label }}
+          </a>
+        </div>
+      {% empty %}
+        <div class="date-row">
+          <div class="date-info">
+            <strong class="date-display">Por confirmar</strong>
+            <span class="date-subtitle">Escríbenos para consultar la próxima apertura</span>
+          </div>
+          <a
+            href="{% wa_url site.whatsapp_number 'Hola Natali! Quiero consultar próximas fechas disponibles en De Taza en Taza.' %}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn--outline btn--full"
+          >
+            Avísame
+          </a>
+        </div>
+      {% endfor %}
+    </div>
+
+    {% if workshop.includes_list %}
+      <ul class="includes-list" aria-label="Qué incluye">
+        {% for item in workshop.includes_list %}
+          <li>
+            <svg class="icon-flower" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3a3 3 0 0 1 2.8 4.1 3 3 0 0 1 3.9 3.6 3 3 0 0 1-1.6 4.9 3 3 0 0 1-5.1 2.5 3 3 0 0 1-5.1-2.5 3 3 0 0 1-1.6-4.9A3 3 0 0 1 9.2 7.1 3 3 0 0 1 12 3Z"></path>
+              <circle cx="12" cy="12" r="2.2"></circle>
+            </svg>
+            <span>{{ item }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </div>
+</article>

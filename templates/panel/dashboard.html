@@ -1,0 +1,80 @@
+{% extends "panel/base_panel.html" %}
+{% load static landing_tags %}
+
+{% block title %}Agenda | Panel De Taza en Taza{% endblock %}
+
+{% block panel_content %}
+<div class="panel-page-head">
+  <div>
+    <h1>Agenda de próximos talleres</h1>
+    <p>Edita el taller actual y el siguiente, cambia sus fotos y actualiza fechas o cupos desde tu celular.</p>
+  </div>
+  <a href="{% url 'landing:panel_workshop_new' %}" class="panel-btn panel-btn--primary">
+    + Nuevo taller
+  </a>
+</div>
+
+<div class="panel-stats">
+  <div class="stat-box">
+    <span class="stat-label">Talleres cargados</span>
+    <strong>{{ workshops|length }}</strong>
+  </div>
+  <div class="stat-box">
+    <span class="stat-label">Álbumes galería</span>
+    <strong>{{ albums_count }}</strong>
+  </div>
+  <div class="stat-box">
+    <span class="stat-label">Testimonios visibles</span>
+    <strong>{{ testimonials_count }}</strong>
+  </div>
+</div>
+
+{% if workshops %}
+  <div class="panel-card-grid">
+    {% for workshop in workshops %}
+      <article class="panel-workshop-card">
+        <div class="panel-workshop-thumb">
+          {% if workshop.cover_image %}
+            <img src="{{ workshop.cover_image.url }}" alt="{{ workshop.title }}">
+          {% else %}
+            <img src="{% static workshop.placeholder_variant|placeholder_static %}" alt="">
+            <span class="thumb-note">Ilustración base</span>
+          {% endif %}
+        </div>
+
+        <div class="panel-workshop-info">
+          <div class="panel-badges">
+            <span class="badge badge--{{ workshop.status }}">{{ workshop.get_status_display }}</span>
+            <span class="badge badge--neutral">{{ workshop.get_slot_role_display }}</span>
+            {% if not workshop.is_featured_on_landing %}
+              <span class="badge badge--muted">Oculto</span>
+            {% endif %}
+          </div>
+
+          <h2>{{ workshop.title }}</h2>
+          <p class="panel-muted">{{ workshop.summary|truncatechars:120 }}</p>
+
+          <p class="panel-meta-line">
+            {{ workshop.dates.count }} {% if workshop.dates.count == 1 %}fecha{% else %}fechas{% endif %}
+            · Actualizado {{ workshop.updated_at|date:"d/m/Y H:i" }}
+          </p>
+
+          <div class="panel-card-actions">
+            <a href="{% url 'landing:panel_workshop_edit' workshop.pk %}" class="panel-btn panel-btn--primary panel-btn--sm">
+              Editar y cambiar foto
+            </a>
+            <a href="{% url 'landing:panel_workshop_delete' workshop.pk %}" class="panel-btn panel-btn--ghost panel-btn--sm panel-btn--danger">
+              Eliminar
+            </a>
+          </div>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="panel-empty">
+    <p>Aún no hay talleres en la agenda. Crea tu primer taller para publicarlo en la landing.</p>
+    <a href="{% url 'landing:panel_workshop_new' %}" class="panel-btn panel-btn--primary">Crear taller</a>
+  </div>
+{% endif %}
+{% endblock %}

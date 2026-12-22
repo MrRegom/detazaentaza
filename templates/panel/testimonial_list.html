@@ -1,0 +1,39 @@
+{% extends "panel/base_panel.html" %}
+
+{% block title %}Testimonios | Panel De Taza en Taza{% endblock %}
+
+{% block panel_content %}
+<div class="panel-page-head">
+  <div>
+    <h1>Ustedes / Testimonios</h1>
+    <p>Publica mensajes reales de participantes solo cuando cuentes con su autorización.</p>
+  </div>
+  <a href="{% url 'landing:panel_testimonial_new' %}" class="panel-btn panel-btn--primary">+ Agregar mensaje</a>
+</div>
+
+{% if testimonials %}
+  <div class="panel-card-grid">
+    {% for item in testimonials %}
+      <article class="panel-section-card">
+        <div class="panel-badges">
+          {% if item.is_published %}
+            <span class="badge badge--open">Publicado</span>
+          {% else %}
+            <span class="badge badge--muted">Borrador</span>
+          {% endif %}
+        </div>
+        <p class="quote-preview">“{{ item.quote }}”</p>
+        <p class="panel-muted">{{ item.author_name|default:"Participante" }} {% if item.context_label %}· {{ item.context_label }}{% endif %}</p>
+        <div class="panel-card-actions">
+          <a href="{% url 'landing:panel_testimonial_edit' item.pk %}" class="panel-btn panel-btn--primary panel-btn--sm">Editar</a>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="panel-empty">
+    <p>Aún no hay testimonios publicados. Mientras tanto, la web invita a revisar tu destacada “Ustedes” en Instagram.</p>
+    <a href="{% url 'landing:panel_testimonial_new' %}" class="panel-btn panel-btn--primary">Agregar primer testimonio</a>
+  </div>
+{% endif %}
+{% endblock %}

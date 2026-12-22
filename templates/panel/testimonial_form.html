@@ -1,0 +1,47 @@
+{% extends "panel/base_panel.html" %}
+
+{% block title %}{% if is_new %}Nuevo testimonio{% else %}Editar testimonio{% endif %} | Panel{% endblock %}
+
+{% block panel_content %}
+<div class="panel-page-head">
+  <div>
+    <h1>{% if is_new %}Agregar testimonio{% else %}Editar testimonio{% endif %}</h1>
+    <p>Solo marca “Publicado” cuando la participante haya autorizado compartir su mensaje.</p>
+  </div>
+  <a href="{% url 'landing:panel_testimonial_list' %}" class="panel-btn panel-btn--ghost">← Volver</a>
+</div>
+
+<form method="post" class="panel-form-layout" novalidate>
+  {% csrf_token %}
+  <section class="panel-section-card">
+    <div class="form-grid">
+      <div class="field field--full">
+        <label for="{{ form.quote.id_for_label }}">{{ form.quote.label }}</label>
+        {{ form.quote }}
+        {% if form.quote.errors %}<p class="field-error">{{ form.quote.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="field">
+        <label for="{{ form.author_name.id_for_label }}">{{ form.author_name.label }}</label>
+        {{ form.author_name }}
+      </div>
+      <div class="field">
+        <label for="{{ form.context_label.id_for_label }}">{{ form.context_label.label }}</label>
+        {{ form.context_label }}
+      </div>
+      <div class="field">
+        <label for="{{ form.order.id_for_label }}">{{ form.order.label }}</label>
+        {{ form.order }}
+      </div>
+      <div class="field field--check">
+        {{ form.is_published }}
+        <label for="{{ form.is_published.id_for_label }}">{{ form.is_published.label }}</label>
+      </div>
+    </div>
+  </section>
+
+  <div class="panel-submit-bar">
+    <button type="submit" class="panel-btn panel-btn--primary">Guardar testimonio</button>
+    <a href="{% url 'landing:panel_testimonial_list' %}" class="panel-btn panel-btn--ghost">Cancelar</a>
+  </div>
+</form>
+{% endblock %}
