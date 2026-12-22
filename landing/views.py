@@ -1,9 +1,11 @@
 """Vistas de la landing publica y panel movil autogestionable."""
 from functools import wraps
+from types import SimpleNamespace
 
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.forms import AuthenticationForm
+from django.db import DatabaseError
 from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404, redirect, render
 from django.templatetags.static import static
@@ -243,66 +245,182 @@ def _staff_required(view_func):
     return wrapped
 
 
-def landing_view(request):
-    site = SiteConfiguration.get_solo()
-    workshops = (
-        Workshop.objects.filter(is_featured_on_landing=True)
-        .exclude(status=Workshop.Status.DRAFT)
-        .prefetch_related(
-            Prefetch("dates", queryset=WorkshopDate.objects.order_by("order", "pk"))
-        )
-        .order_by("order", "-updated_at")
-    )
-    albums = (
-        PastWorkshopAlbum.objects.filter(is_published=True)
-        .prefetch_related(
-            Prefetch("photos", queryset=PastWorkshopPhoto.objects.order_by("order", "pk"))
-        )
-        .order_by("order", "-updated_at")
-    )
-    testimonials = Testimonial.objects.filter(is_published=True).order_by(
-        "order", "-created_at"
-    )
+def _default_fallback_workshops():
+    """Respaldo seguro si la BD aun no fue migrada en un primer despliegue."""
+    return [
+        SimpleNamespace(
+            title="Club Journal de Tecitos",
+            status=Workshop.Status.OPEN,
+            get_status_display="Inscripciones abiertas",
+            get_slot_role_display="Taller actual",
+            summary=(
+                "Un espacio de encuentros presenciales donde el té y el journaling se "
+                "unen para crear momentos de inspiración, creatividad y conexión."
+            ),
+            cover_image=None,
+            placeholder_variant="current",
+            duration_text="",
+            show_price=False,
+            price_text="",
+            includes_list=[
+                "Materiales incluidos",
+                "Té y algo dulce",
+                "Te llevas tu journal",
+            ],
+            dates=SimpleNamespace(
+                all=lambda: [
+                    SimpleNamespace(
+                        display_date="Próxima fecha por confirmar",
+                        subtitle="Consulta por cupos disponibles",
+                        availability="notify",
+                        spots_label="",
+                        get_availability_display="Por confirmar (aviso)",
+                        cta_label="Avísame / Consultar",
+                        built_whatsapp_message=(
+                            "Hola Natali! Quiero consultar por próximas fechas de "
+                            "'Club Journal de Tecitos'."
+                        ),
+                    )
+                ]
+            ),
+        ),
+        SimpleNamespace(
+            title="Siguiente taller temático",
+            status=Workshop.Status.UPCOMING,
+            get_status_display="Próximamente",
+            get_slot_role_display="Próximo taller",
+            summary=(
+                "Tenemos nuevas temáticas y encuentros durante el año. Escríbenos "
+                "para enterarte antes de que se abran las inscripciones."
+            ),
+            cover_image=None,
+            placeholder_variant="upcoming",
+            duration_text="",
+            show_price=False,
+            price_text="",
+            includes_list=[
+                "Materiales incluidos",
+                "Té de bienvenida",
+                "Detalles preparados para cada sesión",
+            ],
+            dates=SimpleNamespace(
+                all=lambda: [
+                    SimpleNamespace(
+                        display_date="Por confirmar",
+                        subtitle="Lista de aviso",
+                        availability="notify",
+                        spots_label="",
+                        get_availability_display="Por confirmar (aviso)",
+                        cta_label="Avísame / Consultar",
+                        built_whatsapp_message=(
+                            "Hola Natali! Quiero que me avises cuando se abra el "
+                            "siguiente taller temático."
+                        ),
+                    )
+                ]
+            ),
+        ),
+    ]
 
-    album_payload = []
-    for album in albums:
-        items = []
-        if album.cover_image:
-            items.append(
-                {
-                    "url": album.cover_image.url,
-                    "caption": album.subtitle or album.title,
-                }
-            )
-        for photo in album.photos.all():
-            items.append(
-                {
-                    "url": photo.image.url,
-                    "caption": photo.caption or album.title,
-                }
-            )
 
-        fallback_meta = DEFAULT_ALBUM_GALLERIES.get(album.title)
-        if not items and fallback_meta:
-            for path, caption in fallback_meta["photos"]:
-                items.append({"url": static(path), "caption": caption})
-
-        cover_url = album.cover_image.url if album.cover_image else ""
-        if not cover_url and fallback_meta:
-            cover_url = static(fallback_meta["cover"])
-
-        album_payload.append(
+def _default_fallback_albums():
+    tones = [
+        ("Edición Florecer", "Septiembre 2026", "coral"),
+        ("Encuentro de Octubre", "Octubre 2026", "gold"),
+        ("Edición Noviembre", "Noviembre 2026", "sage"),
+        ("Tardes de Club", "Club Journal", "beige"),
+    ]
+    payload = []
+    for idx, (title, subtitle, tone) in enumerate(tones, start=1):
+        meta = DEFAULT_ALBUM_GALLERIES[title]
+        photos = [{"url": static(path), "caption": cap} for path, cap in meta["photos"]]
+        payload.append(
             {
-                "id": album.pk,
-                "title": album.title,
-                "subtitle": album.subtitle,
-                "description": album.description,
-                "tape_tone": album.tape_tone,
-                "cover_url": cover_url,
-                "photos": items,
-                "count": len(items),
+                "id": idx,
+                "title": title,
+                "subtitle": subtitle,
+                "description": "",
+                "tape_tone": tone,
+                "cover_url": static(meta["cover"]),
+                "photos": photos,
+                "count": len(photos),
             }
         )
+    return payload
+
+
+def landing_view(request):
+    try:
+        site = SiteConfiguration.get_solo()
+        workshops = list(
+            Workshop.objects.filter(is_featured_on_landing=True)
+            .exclude(status=Workshop.Status.DRAFT)
+            .prefetch_related(
+                Prefetch("dates", queryset=WorkshopDate.objects.order_by("order", "pk"))
+            )
+            .order_by("order", "-updated_at")
+        )
+        albums = list(
+            PastWorkshopAlbum.objects.filter(is_published=True)
+            .prefetch_related(
+                Prefetch("photos", queryset=PastWorkshopPhoto.objects.order_by("order", "pk"))
+            )
+            .order_by("order", "-updated_at")
+        )
+        testimonials = list(
+            Testimonial.objects.filter(is_published=True).order_by(
+                "order", "-created_at"
+            )
+        )
+    except DatabaseError:
+        site = SiteConfiguration()
+        workshops = _default_fallback_workshops()
+        album_payload = _default_fallback_albums()
+        testimonials = []
+    else:
+        if not workshops and not albums:
+            workshops = _default_fallback_workshops()
+            album_payload = _default_fallback_albums()
+        else:
+            album_payload = []
+            for album in albums:
+                items = []
+                if album.cover_image:
+                    items.append(
+                        {
+                            "url": album.cover_image.url,
+                            "caption": album.subtitle or album.title,
+                        }
+                    )
+                for photo in album.photos.all():
+                    items.append(
+                        {
+                            "url": photo.image.url,
+                            "caption": photo.caption or album.title,
+                        }
+                    )
+
+                fallback_meta = DEFAULT_ALBUM_GALLERIES.get(album.title)
+                if not items and fallback_meta:
+                    for path, caption in fallback_meta["photos"]:
+                        items.append({"url": static(path), "caption": caption})
+
+                cover_url = album.cover_image.url if album.cover_image else ""
+                if not cover_url and fallback_meta:
+                    cover_url = static(fallback_meta["cover"])
+
+                album_payload.append(
+                    {
+                        "id": album.pk,
+                        "title": album.title,
+                        "subtitle": album.subtitle,
+                        "description": album.description,
+                        "tape_tone": album.tape_tone,
+                        "cover_url": cover_url,
+                        "photos": items,
+                        "count": len(items),
+                    }
+                )
 
     context = {
         "site": site,
@@ -322,6 +440,11 @@ def landing_view(request):
 
 @require_http_methods(["GET", "POST"])
 def panel_login_view(request):
+    try:
+        site = SiteConfiguration.get_solo()
+    except DatabaseError:
+        site = SiteConfiguration()
+
     if request.user.is_authenticated and request.user.is_staff:
         return redirect("landing:panel_dashboard")
 
@@ -336,7 +459,7 @@ def panel_login_view(request):
     return render(
         request,
         "panel/login.html",
-        {"form": form, "site": SiteConfiguration.get_solo()},
+        {"form": form, "site": site},
     )
 
 

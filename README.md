@@ -78,7 +78,7 @@ Asegúrate de que `.env`, `.venv/`, `db.sqlite3`, `media/` y `staticfiles_build/
    - `CLOUDINARY_URL`: tu cadena de Cloudinary.
    - `ALLOWED_HOSTS`: tu dominio final (ej. `detazaentaza.vercel.app,tudominio.cl`).
    - `CSRF_TRUSTED_ORIGINS`: `https://*.vercel.app` (y `https://tudominio.cl` si usas dominio propio).
-4. Despliega el proyecto. Vercel ejecutará `build_files.sh` (recolecta estáticos con WhiteNoise en `staticfiles_build/static`) y expondrá Django desde `config/wsgi.py`.
+4. Despliega el proyecto. Vercel detecta automáticamente Django (`framework: "django"` en `vercel.json`), instala `requirements.txt` con `uv` y ejecuta `python manage.py collectstatic` sirviendo los archivos de `staticfiles/` vía CDN.
 
 ### Paso D: Inicializar la base de datos de producción (una sola vez)
 Ejecuta desde tu computador apuntando al `DATABASE_URL` de Neon:
@@ -99,4 +99,4 @@ Remove-Item Env:DATABASE_URL
 - `landing/`: modelos (`SiteConfiguration`, `Workshop`, `WorkshopDate`, `PastWorkshopAlbum`, `PastWorkshopPhoto`, `Testimonial`), formularios validados, vistas de landing y panel, comando `seed_initial_data` y pruebas.
 - `templates/`: plantillas HTML limpias (`landing/` y `panel/`).
 - `static/`: estilos (`css/styles.css`, `css/panel.css`), JavaScript externo (`js/main.js`, `js/panel.js`) e ilustraciones editoriales (`img/`).
-- `vercel.json` y `build_files.sh`: configuración de despliegue serverless.
+- `vercel.json`: preset nativo `"framework": "django"` para despliegue zero-config en Vercel.

@@ -1,9 +1,11 @@
 """Pruebas automatizadas de la landing y el panel autogestionable."""
 from io import BytesIO
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
+from django.db import DatabaseError
 from django.test import TestCase
 from django.urls import reverse
 from PIL import Image
@@ -84,6 +86,14 @@ class LandingTests(TestCase):
         )
         html = self.client.get(reverse("landing:home")).content.decode("utf-8")
         self.assertNotIn("Taller Secreto Borrador", html)
+
+    def test_landing_survives_unmigrated_database_gracefully(self):
+        with patch("landing.views.SiteConfiguration.get_solo", side_effect=DatabaseError("no table")):
+            response = self.client.get(reverse("landing:home"))
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode("utf-8")
+        self.assertIn("Club Journal de Tecitos", html)
+        self.assertIn("Edición Florecer", html)
 
 
 class PanelTests(TestCase):

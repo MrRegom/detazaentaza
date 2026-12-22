@@ -1,5 +1,6 @@
 """Configuracion de Django para De Taza en Taza (local + Vercel)."""
 import os
+import secrets
 import sys
 from pathlib import Path
 
@@ -17,20 +18,25 @@ def _csv_env(name: str, default: str = "") -> list[str]:
 
 IS_VERCEL = os.environ.get("VERCEL") == "1" or bool(os.environ.get("VERCEL_ENV"))
 IS_TESTING = "test" in sys.argv
+IS_COLLECTSTATIC = "collectstatic" in sys.argv
 DEBUG = os.environ.get("DJANGO_DEBUG", "False" if IS_VERCEL else "True").lower() in {
     "1",
     "true",
     "yes",
 }
 
-SECRET_KEY = os.environ.get("SECRET_KEY") or os.environ.get("DJANGO_SECRET_KEY", "")
-if not SECRET_KEY:
-    if DEBUG or IS_TESTING:
-        SECRET_KEY = "django-insecure-local-dev-only-detazaentaza-change-in-production"
-    else:
-        raise RuntimeError(
-            "Falta la variable de entorno SECRET_KEY para ejecutar en produccion."
-        )
+_RAW_SECRET_KEY = (
+    os.environ.get("SECRET_KEY") or os.environ.get("DJANGO_SECRET_KEY", "")
+).strip()
+HAS_CONFIGURED_SECRET_KEY = bool(_RAW_SECRET_KEY)
+
+if _RAW_SECRET_KEY:
+    SECRET_KEY = _RAW_SECRET_KEY
+elif DEBUG or IS_TESTING or IS_COLLECTSTATIC:
+    SECRET_KEY = "django-insecure-local-dev-only-detazaentaza-change-in-production"
+else:
+    # Clave efimera por instancia para que la landing publica arranque 200 OK antes de configurar env vars
+    SECRET_KEY = secrets.token_urlsafe(50)
 
 ALLOWED_HOSTS = _csv_env("ALLOWED_HOSTS", "127.0.0.1,localhost")
 for host in (".vercel.app", "127.0.0.1", "localhost"):
@@ -87,9 +93,12 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = "config.wsgi.application"
-ASGI_APPLICATION = "config.asgi.application"
 
-DATABASE_URL = os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL", "")
+DATABASE_URL = (
+    os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL", "")
+).strip()
+HAS_CONFIGURED_DATABASE = bool(DATABASE_URL)
+
 if DATABASE_URL and not IS_TESTING:
     DATABASES = {
         "default": dj_database_url.parse(
@@ -102,10 +111,11 @@ if DATABASE_URL and not IS_TESTING:
         )
     }
 else:
+    sqlite_path = Path("/tmp/detazaentaza.sqlite3") if IS_VERCEL else (BASE_DIR / "db.sqlite3")
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.sqlite3",
-            "NAME": BASE_DIR / "db.sqlite3",
+            "NAME": sqlite_path,
         }
     }
 
@@ -131,10 +141,10 @@ USE_TZ = True
 
 STATIC_URL = "/static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
-STATIC_ROOT = BASE_DIR / "staticfiles_build" / "static"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 MEDIA_URL = "/media/"
-MEDIA_ROOT = BASE_DIR / "media"
+MEDIA_ROOT = Path("/tmp/media") if IS_VERCEL else (BASE_DIR / "media")
 
 if USE_CLOUDINARY:
     import cloudinary
