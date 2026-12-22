@@ -126,11 +126,12 @@
   };
 
   var openAlbum = function (idx, trigger) {
+    var inicio = Number(trigger.dataset.foto) || 0;
     if (!albums[idx]) {
       return;
     }
     activeAlbum = albums[idx];
-    activeIndex = 0;
+    activeIndex = inicio;
     lastTrigger = trigger;
     lightbox.hidden = false;
     document.body.style.overflow = "hidden";

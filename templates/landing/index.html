@@ -6,7 +6,7 @@
 
 <header class="barra" data-header>
   <a class="sello-logo" href="#inicio" aria-label="{{ site.brand_name }} - Inicio">
-    {% if site.logo_image %}<img src="{{ site.logo_image.url }}" alt="" width="62" height="62">{% else %}<span aria-hidden="true"></span>{% endif %}
+    {% if site.logo_image %}<img src="{{ site.logo_image.url }}" alt="" width="62" height="62">{% else %}<img src="{% static 'img/real/logo.webp' %}" alt="" width="62" height="62">{% endif %}
   </a>
   <div class="barra-acciones">
     <a class="etiqueta" href="{{ cotiza }}" target="_blank" rel="noopener noreferrer">
@@ -54,8 +54,8 @@
 
         <div class="marco">
           <figure class="capa">
-            <img src="{% if site.hero_image %}{{ site.hero_image.url }}{% else %}{% static 'img/real/portada-taza.jpg' %}{% endif %}" alt="Infusión azul en taza amarilla junto a manos armando un journal" fetchpriority="high">
-            <figcaption><h2>Pequeños rituales, <em>grandes momentos.</em></h2><p>Té · creatividad · encuentros</p></figcaption>
+            <img src="{% if site.hero_image %}{{ site.hero_image.url }}{% else %}{% static 'img/real/exp-degustaciones.jpg' %}{% endif %}" alt="Manos armando un journal junto a una taza de té y flores" fetchpriority="high">
+            <figcaption><h2>Pequeños rituales, <em>grandes momentos.</em></h2><p>Té · Creatividad · Autocuidado</p></figcaption>
           </figure>
           <figure class="capa">
             <img src="{% static 'img/real/portada-mesa.jpg' %}" alt="Mesa preparada con mantel vichy, bolsas de regalo y materiales" loading="lazy">
@@ -100,7 +100,7 @@
         <img src="{% static 'img/real/portada-journal.jpg' %}" alt="" loading="lazy">
         <img src="{% static 'img/real/exp-club.jpg' %}" alt="" loading="lazy">
         <img src="{% static 'img/real/portada-mesa.jpg' %}" alt="" loading="lazy">
-        <b>época de florecer</b>
+        <b>La hora del té, una pausa para el alma</b>
       </div>
       <div class="club-texto">
         <h2 class="titulo">Club Journal <em>de Tecitos</em></h2>
@@ -218,46 +218,22 @@
     </div>
   </section>
 
-  <!-- GALERIA: TALLERES ANTERIORES -->
+  <!-- GALERIA: fotos de todos los encuentros -->
   <section class="section" id="galeria">
     <div class="container">
       <div class="section-head">
         <p class="antetitulo">Momentos que inspiran</p>
-        <h2>Un vistazo a <em>nuestro universo.</em></h2>
-        <p class="section-lead">
-          Encuentros, detalles y creaciones. Club Journal · Mesas de té · Kits creativos · Talleres. Toca un recuerdo para ver las fotos.
-        </p>
+        <h2>Últimos <em>encuentros.</em></h2>
+        <p class="section-lead">Encuentros, detalles y creaciones. Toca una foto para verla en grande.</p>
       </div>
 
       <div class="gallery-grid" data-gallery-grid>
-        {% for album in albums %}
+        {% for foto in albums.0.photos %}
           <figure class="album" data-album-card>
-            <button
-              type="button"
-              class="album-trigger"
-              data-album-open="{{ forloop.counter0 }}"
-              aria-label="Abrir galería de {{ album.title }}"
-            >
+            <button type="button" class="album-trigger" data-album-open="0" data-foto="{{ forloop.counter0 }}" aria-label="Ampliar foto {{ forloop.counter }}">
               <div class="album-frame">
-                {% if album.cover_url %}
-                  <img src="{{ album.cover_url }}" alt="{{ album.title }}" width="480" height="360" loading="lazy">
-                {% else %}
-                  <img src="{% static 'img/real/gal-sep-1.jpg' %}" alt="{{ album.title }}" width="480" height="360" loading="lazy">
-                {% endif %}
-                <span class="photo-count-pill">
-                  {% if album.count > 0 %}
-                    {{ album.count }} {% if album.count == 1 %}foto{% else %}fotos{% endif %}
-                  {% else %}
-                    Próximamente
-                  {% endif %}
-                </span>
+                <img src="{{ foto.url }}" alt="{{ foto.caption|default:'Encuentro de De Taza en Taza' }}" width="480" height="640" loading="lazy">
               </div>
-              <figcaption>
-                <strong>{{ album.title }}</strong>
-                {% if album.subtitle %}
-                  <span>{{ album.subtitle }}</span>
-                {% endif %}
-              </figcaption>
             </button>
           </figure>
         {% endfor %}
@@ -270,11 +246,6 @@
     <div class="container">
       <div class="section-head section-head--split">
         <h2>Lo que dicen después de la pausa</h2>
-        <p class="section-lead">
-          Espacio para mensajes reales de participantes, tomados de la destacada
-          “Ustedes” en
-          <a href="{{ site.instagram_url }}" target="_blank" rel="noopener noreferrer">{{ site.instagram_handle }}</a>.
-        </p>
       </div>
 
       {% if testimonials %}
@@ -295,8 +266,8 @@
           <div class="community-invite-copy">
             <h3>Lo que viven quienes se sientan a nuestra mesa</h3>
             <p>
-              En nuestra historia destacada <strong>“Ustedes”</strong> en Instagram guardamos fotos,
-              mensajes y páginas de journal que nos comparten después de cada encuentro.
+              En nuestra historia destacada <strong>“Tea Journal”</strong> en Instagram puedes ver
+              más fotos de los encuentros.
             </p>
           </div>
           <a

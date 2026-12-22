@@ -1,6 +1,6 @@
 :root {
-  --coral: #eba18f;       /* el del logo */
-  --coral-hondo: #ac4a36;
+  --coral: #fb9283;       /* el del logo */
+  --coral-hondo: var(--coral);
   --papel: #f5efe7;
   --rubor: #e8d9c9;
   --oro: #c5a77b;
@@ -25,7 +25,6 @@ em { font-style: italic; color: var(--coral-hondo); }
 .barra a { pointer-events: auto; }
 .sello-logo { display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%; background: var(--papel); box-shadow: 0 10px 30px -12px rgb(44 27 23 / 0.45); transition: transform 0.7s var(--salida); }
 .sello-logo:hover { transform: scale(1.06); }
-.sello-logo span { width: 46px; height: 37px; background: var(--coral-hondo); -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .etiqueta { display: block; color: var(--tinta); text-decoration: none; }
 .etiqueta-papel { display: flex; align-items: baseline; gap: 6px; padding: 10px 20px 11px; background: var(--papel); border-radius: 999px; box-shadow: 0 10px 30px -12px rgb(44 27 23 / 0.45); line-height: 1; transition: background 0.4s, color 0.4s; }
 .etiqueta:hover .etiqueta-papel { background: var(--tinta); color: var(--papel); }
@@ -139,7 +138,6 @@ em { font-style: italic; color: var(--coral-hondo); }
 @media (min-width: 900px) {
   .barra { padding: 24px 32px 0; }
   .sello-logo { width: 78px; height: 78px; }
-  .sello-logo span { width: 58px; height: 47px; }
   .etiqueta-papel { padding: 13px 26px 14px; }
   .etiqueta-script { font-size: 21px; }
   .etiqueta-texto { font-size: 15px; }
@@ -184,7 +182,6 @@ section[id] { scroll-margin-top: 0; }
 .section-lead a { color: inherit; }
 
 /* ---------- Cabecera y menú ---------- */
-.sello-logo span { -webkit-mask-image: url("../img/real/logo-letras.png"); mask-image: url("../img/real/logo-letras.png"); }
 .sello-logo img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .barra-acciones { display: flex; align-items: center; gap: 10px; }
 .menu-toggle { pointer-events: auto; display: grid; place-content: center; gap: 7px; width: 46px; height: 46px; border: 0; border-radius: 50%; background: var(--papel); color: var(--tinta); box-shadow: 0 10px 30px -12px rgb(44 27 23 / 0.45); cursor: pointer; }
@@ -416,7 +413,7 @@ section[id] { scroll-margin-top: 0; }
 .collage img:nth-of-type(1) { width: 66%; height: 56%; left: 0; top: 4%; transform: translate3d(calc(var(--p) * -60%), calc(var(--p) * 20%), 0) rotate(calc(-5deg - var(--p) * 18deg)); }
 .collage img:nth-of-type(2) { width: 50%; height: 54%; right: 0; top: 20%; transform: translate3d(calc(var(--p) * 70%), calc(var(--p) * -10%), 0) rotate(calc(5deg + var(--p) * 20deg)); }
 .collage img:nth-of-type(3) { width: 52%; height: 40%; left: 14%; bottom: 0; transform: translate3d(0, calc(var(--p) * 90%), 0) rotate(calc(-1deg - var(--p) * 12deg)); }
-.collage b { position: absolute; z-index: 2; right: 6%; bottom: 10%; padding: 8px 26px; background: rgb(235 161 143 / 0.94); font: 400 1.7rem "Parisienne", cursive; color: var(--tinta); transform: rotate(-6deg) scale(calc(1 + (1 - var(--a, 1)) * 1.6)); opacity: calc((var(--a, 1) - 0.7) * 3.4); }
+.collage b { position: absolute; z-index: 2; right: 6%; bottom: 10%; max-width: 62%; padding: 10px 20px; text-align: center; line-height: 1.2; background: rgb(251 146 131 / 0.96); font: 400 1.55rem/1.2 "Parisienne", cursive; color: var(--tinta); transform: rotate(-6deg) scale(calc(1 + (1 - var(--a, 1)) * 1.6)); opacity: calc((var(--a, 1) - 0.7) * 3.4); }
 .puntos { list-style: none; margin: 0 0 14px; }
 .puntos li { display: flex; gap: 14px; padding: 9px 0; border-bottom: 1px solid rgb(197 167 123 / 0.6); }
 .puntos li::before { content: "✿"; color: var(--coral-hondo); }

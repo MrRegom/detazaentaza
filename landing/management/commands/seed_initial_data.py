@@ -1,7 +1,17 @@
 """Carga datos iniciales honestos y albumes reales de De Taza en Taza."""
+from django.conf import settings
+from django.core.files import File
 from django.core.management.base import BaseCommand
+from django.db import connection
 
-from landing.models import PastWorkshopAlbum, SiteConfiguration, Workshop, WorkshopDate
+from landing.models import (
+    PastWorkshopAlbum,
+    PastWorkshopPhoto,
+    SiteConfiguration,
+    Workshop,
+    WorkshopDate,
+)
+from landing.views import DEFAULT_ALBUM_GALLERIES, INCLUYE
 
 
 class Command(BaseCommand):
@@ -24,11 +34,7 @@ class Command(BaseCommand):
                 duration_text="",
                 price_text="",
                 show_price=False,
-                includes_text=(
-                    "Materiales incluidos\n"
-                    "Té y algo dulce\n"
-                    "Te llevas tu journal"
-                ),
+                includes_text="\n".join(INCLUYE),
                 is_featured_on_landing=True,
                 order=1,
             )
@@ -54,11 +60,7 @@ class Command(BaseCommand):
                 duration_text="",
                 price_text="",
                 show_price=False,
-                includes_text=(
-                    "Materiales incluidos\n"
-                    "Té de bienvenida\n"
-                    "Detalles preparados para cada sesión"
-                ),
+                includes_text="\n".join(INCLUYE),
                 is_featured_on_landing=True,
                 order=2,
             )
@@ -74,21 +76,22 @@ class Command(BaseCommand):
         else:
             self.stdout.write("Agenda existente detectada; no se duplicaron talleres.")
 
-        if not PastWorkshopAlbum.objects.exists():
-            seed_albums = [
-                ("Edición Florecer", "Septiembre 2026", PastWorkshopAlbum.TapeTone.CORAL, 1),
-                ("Encuentro de Octubre", "Octubre 2026", PastWorkshopAlbum.TapeTone.GOLD, 2),
-                ("Edición Noviembre", "Noviembre 2026", PastWorkshopAlbum.TapeTone.SAGE, 3),
-                ("Tardes de Club", "Club Journal", PastWorkshopAlbum.TapeTone.BEIGE, 4),
-            ]
-            for title, subtitle, tone, order in seed_albums:
-                PastWorkshopAlbum.objects.create(
-                    title=title,
-                    subtitle=subtitle,
-                    tape_tone=tone,
-                    is_published=True,
-                    order=order,
-                )
-            self.stdout.write(self.style.SUCCESS("Álbumes reales creados (4 recuerdos)."))
+        if PastWorkshopAlbum.objects.exists():
+            self.stdout.write("Galería existente detectada; no se duplicó.")
+        elif connection.vendor != "sqlite" and not settings.USE_CLOUDINARY:
+            self.stdout.write(self.style.WARNING(
+                "Falta CLOUDINARY_URL: las fotos se perderían. Galería no creada."
+            ))
         else:
-            self.stdout.write("Álbumes existentes detectados; no se duplicaron.")
+            # Las fotos actuales quedan cargadas, para poder quitarlas o cambiarlas desde el panel.
+            album = PastWorkshopAlbum.objects.create(title="Últimos encuentros")
+            fotos = {}
+            for galeria in DEFAULT_ALBUM_GALLERIES.values():
+                fotos.update(dict(galeria["photos"]))
+            for orden, (ruta, pie) in enumerate(fotos.items(), start=1):
+                origen = settings.BASE_DIR / "static" / ruta
+                with origen.open("rb") as archivo:
+                    PastWorkshopPhoto.objects.create(
+                        album=album, image=File(archivo, name=origen.name), caption=pie, order=orden
+                    )
+            self.stdout.write(self.style.SUCCESS(f"Galería creada ({len(fotos)} fotos)."))

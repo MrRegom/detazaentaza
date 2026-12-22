@@ -170,7 +170,7 @@ DEFAULT_ALBUM_GALLERIES = {
         "cover": "img/real/gal-sep-cover.jpg",
         "photos": [
             ("img/real/gal-sep-1.jpg", "Grupo mostrando sus journals terminados"),
-            ("img/real/gal-sep-2.jpg", "Bienvenida Edición Florecer"),
+            ("img/real/gal-sep-2.jpg", "Bienvenida al encuentro"),
             ("img/real/gal-sep-3.jpg", "Página abierta: época de florecer"),
             ("img/real/gal-sep-4.jpg", "Mesa preparada con plumones y cintas washi"),
             ("img/real/gal-sep-5.jpg", "Selección de bolsitas de té"),
@@ -202,6 +202,15 @@ DEFAULT_ALBUM_GALLERIES = {
         ],
     },
 }
+
+INCLUYE = [
+    "Creación de tu página de journal de tecitos",
+    "Prompt creativo temático",
+    "Set de papelería exclusivo",
+    "Materiales de uso en taller",
+    "Degustación de tecitos",
+    "Sorteo de marcas colaboradoras",
+]
 
 FULL_EXPERIENCE_ITEMS = [
     "Concepto y planificación de la experiencia",
@@ -241,6 +250,15 @@ def _staff_required(view_func):
     return wrapped
 
 
+def _galeria_general(albumes):
+    """Junta las fotos de todos los álbumes en una sola galería, sin repetidas."""
+    vistas = {}
+    for album in albumes:
+        for foto in album["photos"]:
+            vistas.setdefault(foto["url"], foto)
+    return [{"title": "Últimos encuentros", "subtitle": "", "photos": list(vistas.values())}]
+
+
 def _default_fallback_workshops():
     """Respaldo seguro si la BD aun no fue migrada en un primer despliegue."""
     return [
@@ -258,11 +276,7 @@ def _default_fallback_workshops():
             duration_text="",
             show_price=False,
             price_text="",
-            includes_list=[
-                "Materiales incluidos",
-                "Té y algo dulce",
-                "Te llevas tu journal",
-            ],
+            includes_list=list(INCLUYE),
             dates=SimpleNamespace(
                 all=lambda: [
                     SimpleNamespace(
@@ -294,11 +308,7 @@ def _default_fallback_workshops():
             duration_text="",
             show_price=False,
             price_text="",
-            includes_list=[
-                "Materiales incluidos",
-                "Té de bienvenida",
-                "Detalles preparados para cada sesión",
-            ],
+            includes_list=list(INCLUYE),
             dates=SimpleNamespace(
                 all=lambda: [
                     SimpleNamespace(
@@ -385,14 +395,14 @@ def landing_view(request):
                     items.append(
                         {
                             "url": album.cover_image.url,
-                            "caption": album.subtitle or album.title,
+                            "caption": "",
                         }
                     )
                 for photo in album.photos.all():
                     items.append(
                         {
                             "url": photo.image.url,
-                            "caption": photo.caption or album.title,
+                            "caption": photo.caption,
                         }
                     )
 
@@ -425,7 +435,7 @@ def landing_view(request):
         "club": next(e for e in EXPERIENCES if e["slug"] == "club-journal"),
         "full_experience_items": FULL_EXPERIENCE_ITEMS,
         "booking_steps": BOOKING_STEPS,
-        "albums": album_payload,
+        "albums": _galeria_general(album_payload),
         "testimonials": testimonials,
         "general_wa_msg": (
             "Hola Natali! Vengo desde la página web de De Taza en Taza y me gustaría "

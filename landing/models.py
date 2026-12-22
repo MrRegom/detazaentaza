@@ -165,7 +165,7 @@ class Workshop(models.Model):
     includes_text = models.TextField(
         "Qué incluye (una línea por item)",
         blank=True,
-        default="Materiales incluidos\nTé y degustación\nDetalles preparados para la sesión",
+        default="Creación de tu página de journal de tecitos\nPrompt creativo temático\nSet de papelería exclusivo\nMateriales de uso en taller\nDegustación de tecitos\nSorteo de marcas colaboradoras",
         help_text="Escribe cada elemento en una línea separada.",
     )
     is_featured_on_landing = models.BooleanField(

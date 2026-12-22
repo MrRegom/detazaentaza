@@ -1,12 +1,14 @@
 """Pruebas automatizadas de la landing y el panel autogestionable."""
 from io import BytesIO
+import shutil
+import tempfile
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.db import DatabaseError
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from PIL import Image
 
@@ -20,6 +22,14 @@ def _make_test_image(name="test.png", color=(235, 161, 143)) -> SimpleUploadedFi
     return SimpleUploadedFile(name, buf.read(), content_type="image/png")
 
 
+MEDIA_PRUEBAS = tempfile.mkdtemp()
+
+
+def tearDownModule():
+    shutil.rmtree(MEDIA_PRUEBAS, ignore_errors=True)
+
+
+@override_settings(MEDIA_ROOT=MEDIA_PRUEBAS)
 class LandingTests(TestCase):
     def setUp(self):
         call_command("seed_initial_data")
@@ -27,7 +37,8 @@ class LandingTests(TestCase):
     def test_seed_is_idempotent(self):
         call_command("seed_initial_data")
         self.assertEqual(Workshop.objects.count(), 2)
-        self.assertEqual(PastWorkshopAlbum.objects.count(), 4)
+        self.assertEqual(PastWorkshopAlbum.objects.count(), 1)
+        self.assertEqual(PastWorkshopAlbum.objects.get().photos.count(), 13)
         self.assertEqual(Testimonial.objects.count(), 0)
 
     def test_landing_renders_brief_invariants(self):
@@ -48,7 +59,9 @@ class LandingTests(TestCase):
         self.assertIn("img/real/exp-equipos.jpg", html)
         self.assertIn("img/real/exp-scrapbook.jpg", html)
         self.assertIn("Journaling creativo &amp; Scrapbook", html)
-        self.assertIn("Edición Florecer", html)
+        self.assertIn("Últimos", html)
+        self.assertIn("Degustación de tecitos", html)
+        self.assertNotIn("Edición Florecer", html)
         self.assertNotIn("Aquí va el mensaje de una participante", html)
         self.assertIn("Experiencias de té &amp; Degustaciones", html)
         self.assertIn("Descubre nuevas variedades, conoce marcas colaboradoras", html)
@@ -93,9 +106,10 @@ class LandingTests(TestCase):
         self.assertEqual(response.status_code, 200)
         html = response.content.decode("utf-8")
         self.assertIn("Club Journal de Tecitos", html)
-        self.assertIn("Edición Florecer", html)
+        self.assertIn("Últimos", html)
 
 
+@override_settings(MEDIA_ROOT=MEDIA_PRUEBAS)
 class PanelTests(TestCase):
     def setUp(self):
         call_command("seed_initial_data")
