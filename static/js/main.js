@@ -25,11 +25,7 @@
     });
 
     nav.querySelectorAll("a").forEach(function (link) {
-      link.addEventListener("click", function () {
-        if (window.innerWidth < 860) {
-          closeMenu();
-        }
-      });
+      link.addEventListener("click", closeMenu);
     });
 
     document.addEventListener("keydown", function (event) {
@@ -197,4 +193,104 @@
       nextBtn.click();
     }
   });
+})();
+
+/* Avance por scroll: la portada que se abre, las experiencias y el cuaderno. */
+(function () {
+  "use strict";
+  if (!document.documentElement.classList.contains("motion")) return;
+
+  var limita = function (v) { return Math.min(1, Math.max(0, v)); };
+  var suave = function (t) { return t * t * (3 - 2 * t); };
+  var avanceDe = function (el) {
+    var r = el.getBoundingClientRect();
+    return limita(-r.top / (r.height - window.innerHeight));
+  };
+  /* Cada lámina sube durante el tramo central de su paso y luego se detiene. */
+  var subida = function (s, i) { return i <= 0 ? 1 : suave(limita((s - (i - 1) - 0.2) / 0.65)); };
+
+  var portada = document.querySelector("[data-portada]");
+  var capas = Array.from(portada.querySelectorAll(".capa"));
+  var escenas = Array.from(document.querySelectorAll("[data-escena]")).map(function (el) {
+    return {
+      el: el,
+      pasos: Array.from(el.querySelectorAll(".paso")),
+      botones: Array.from(el.querySelectorAll("[data-ir]")),
+      marcas: Array.from(el.querySelectorAll(".avance i")),
+    };
+  });
+  var cuaderno = document.querySelector("[data-cuaderno]");
+
+  var mueve = function (el, s, i) {
+    var u = subida(s, i);
+    el.style.setProperty("--y", ((1 - u) * 100).toFixed(2) + "%");
+    el.style.setProperty("--dentro", ((1 - u) * 9).toFixed(2) + "%");
+    el.style.setProperty("--zoom", (1.02 + 0.08 * limita(s - i + 0.8)).toFixed(4));
+    return u;
+  };
+
+  var pinta = function () {
+    /* Portada: primer tramo, la foto se abre; después, una lámina por tramo. */
+    var t = avanceDe(portada) * 3.2;
+    var abre = suave(limita(t / 0.9));
+    portada.style.setProperty("--e", abre.toFixed(4));
+    var s = Math.max(0, t - 1);
+    var activa = 0;
+    capas.forEach(function (capa, i) {
+      if (mueve(capa, s, i) > 0.5) activa = i;
+    });
+    capas.forEach(function (capa, i) {
+      var luz = i === activa ? (i === 0 ? suave(limita((abre - 0.6) / 0.4)) : 1) : 0;
+      capa.toggleAttribute("data-on", luz > 0);
+      capa.style.setProperty("--luz", i === 0 && activa !== 0 ? "1" : luz.toFixed(3));
+    });
+    portada.querySelector(".intro").style.visibility = abre > 0.6 ? "hidden" : "visible";
+
+    escenas.forEach(function (escena) {
+      var p = avanceDe(escena.el) * (escena.pasos.length - 1);
+      var activo = 0;
+      escena.pasos.forEach(function (paso, i) {
+        if (mueve(paso, p, i) > 0.45) activo = i;
+      });
+      escena.pasos.forEach(function (paso, i) {
+        paso.toggleAttribute("data-on", i === activo);
+        var abierto = i !== activo && paso.querySelector("details[open]");
+        if (abierto) abierto.open = false;
+      });
+      escena.marcas.forEach(function (m, i) { m.toggleAttribute("data-on", i <= activo); });
+      escena.botones.forEach(function (b, i) {
+        if (i === activo) b.setAttribute("aria-current", "true");
+        else b.removeAttribute("aria-current");
+      });
+    });
+
+    if (cuaderno) {
+      var alto = window.innerHeight;
+      var c = cuaderno.getBoundingClientRect();
+      var q = suave(limita((alto - c.top) / (alto * 0.8)));
+      cuaderno.style.transform =
+        "rotate(" + (-5 * (1 - q)).toFixed(2) + "deg) scale(" + (0.86 + 0.14 * q).toFixed(3) + ")";
+    }
+  };
+
+  var pendiente = false;
+  var pide = function () {
+    if (pendiente) return;
+    pendiente = true;
+    requestAnimationFrame(function () { pendiente = false; pinta(); });
+  };
+
+  escenas.forEach(function (escena) {
+    escena.botones.forEach(function (b) {
+      b.addEventListener("click", function () {
+        var recorrido = escena.el.offsetHeight - window.innerHeight;
+        var arriba = escena.el.getBoundingClientRect().top + window.scrollY;
+        window.scrollTo({ top: arriba + (recorrido * Number(b.dataset.ir)) / (escena.pasos.length - 1) });
+      });
+    });
+  });
+
+  window.addEventListener("scroll", pide, { passive: true });
+  window.addEventListener("resize", pide);
+  pinta();
 })();
