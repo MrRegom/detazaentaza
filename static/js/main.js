@@ -195,62 +195,178 @@
   });
 })();
 
-/* Avance por scroll: la portada que se abre, las experiencias y el cuaderno. */
+/* Movimiento e interacción. */
 (function () {
   "use strict";
-  if (!document.documentElement.classList.contains("motion")) return;
+  var conMovimiento = document.documentElement.classList.contains("motion");
 
+  /* Arma tu encuentro: el mensaje de WhatsApp se escribe solo. */
+  var arma = document.querySelector("[data-arma]");
+  if (arma) {
+    var personas = 6;
+    var salida = arma.querySelector("output");
+    var caja = arma.querySelector(".mensaje");
+    var escribe = function () {
+      var elegido = function (g) { return arma.querySelector('[data-grupo="' + g + '"] [aria-pressed="true"]').dataset.valor; };
+      var texto = "Hola Natali! Quiero cotizar " + elegido("ocasion") + " con " + elegido("actividad") +
+        ", para " + personas + (personas === 1 ? " persona." : " personas.");
+      salida.textContent = personas;
+      caja.querySelector("p").textContent = texto;
+      caja.querySelector("a").href = "https://wa.me/" + arma.dataset.telefono.replace(/\D/g, "") + "?text=" + encodeURIComponent(texto);
+      caja.classList.remove("cambia");
+      void caja.offsetWidth;
+      caja.classList.add("cambia");
+    };
+    arma.addEventListener("click", function (e) {
+      var chip = e.target.closest(".chip");
+      var paso = e.target.closest("[data-paso]");
+      if (chip) {
+        chip.parentNode.querySelectorAll(".chip").forEach(function (c) { c.setAttribute("aria-pressed", String(c === chip)); });
+      } else if (paso) {
+        personas = Math.min(40, Math.max(1, personas + Number(paso.dataset.paso)));
+      } else {
+        return;
+      }
+      escribe();
+    });
+    escribe();
+  }
+
+  /* Deslizar con el dedo en el visor de fotos. */
+  var visor = document.getElementById("album-lightbox");
+  if (visor) {
+    var desde = null;
+    visor.addEventListener("touchstart", function (e) { desde = e.touches[0].clientX; }, { passive: true });
+    visor.addEventListener("touchend", function (e) {
+      var d = desde === null ? 0 : e.changedTouches[0].clientX - desde;
+      var boton = visor.querySelector(d < 0 ? "[data-lightbox-next]" : "[data-lightbox-prev]");
+      if (Math.abs(d) > 45 && !boton.hidden) boton.click();
+    }, { passive: true });
+  }
+
+  if (!conMovimiento) return;
+
+  /* Apariciones al entrar en pantalla. */
+  var marca = function (selector, tipo) {
+    document.querySelectorAll(selector).forEach(function (el, i) {
+      el.dataset.aparece = tipo;
+      el.style.transitionDelay = tipo === "sube" ? (i % 4) * 80 + "ms" : "";
+    });
+  };
+  var n;
+  var parte = function (nodo) {
+    Array.from(nodo.childNodes).forEach(function (hijo) {
+      if (hijo.nodeType === 1) return parte(hijo);
+      if (hijo.nodeType !== 3) return;
+      var trozos = document.createDocumentFragment();
+      hijo.textContent.split(/(\s+)/).forEach(function (t) {
+        if (!t.trim()) return trozos.appendChild(document.createTextNode(t));
+        var s = document.createElement("span");
+        s.className = "palabra";
+        s.style.setProperty("--n", n++);
+        s.textContent = t;
+        trozos.appendChild(s);
+      });
+      nodo.replaceChild(trozos, hijo);
+    });
+  };
+  if ("IntersectionObserver" in window) {
+    var titulos = ".section h2, .integral h2, .arma h2, .cierre h2, .club-texto h2";
+    document.querySelectorAll(titulos).forEach(function (h) { n = 0; parte(h); });
+    marca(titulos, "titulo");
+    marca(".workshop-media, .album-frame, .retrato img", "foto");
+    marca(".steps-list li, .integral li, .club-texto p, .about-copy p, .contacto-datos > div", "sube");
+    var vigia = new IntersectionObserver(function (entradas) {
+      entradas.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        e.target.classList.add("visto");
+        vigia.unobserve(e.target);
+      });
+    }, { rootMargin: "0px 0px -8% 0px" });
+    /* Las fotos recortadas se observan por su contenedor. */
+    document.querySelectorAll("[data-aparece]").forEach(function (el) { vigia.observe(el); });
+  }
+
+  /* Inclinación con brillo (solo con mouse). */
+  if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    document.querySelectorAll(".workshop-media, .album-frame, .mensaje").forEach(function (el) {
+      el.dataset.inclina = "";
+      el.addEventListener("pointermove", function (e) {
+        var r = el.getBoundingClientRect();
+        var x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+        el.style.setProperty("--rx", ((0.5 - y) * 7).toFixed(2) + "deg");
+        el.style.setProperty("--ry", ((x - 0.5) * 7).toFixed(2) + "deg");
+        el.style.setProperty("--mx", (x * 100).toFixed(1) + "%");
+        el.style.setProperty("--my", (y * 100).toFixed(1) + "%");
+      });
+      el.addEventListener("pointerleave", function () {
+        el.style.removeProperty("--rx");
+        el.style.removeProperty("--ry");
+      });
+    });
+  }
+
+  /* Pétalos al tocar. */
+  document.addEventListener("click", function (e) {
+    if (!e.clientX || !e.target.closest("a, button, summary") || e.target.closest(".lightbox")) return;
+    for (var i = 0; i < 9; i++) {
+      var p = document.createElement("i");
+      p.className = "petalo";
+      p.style.left = e.clientX + "px";
+      p.style.top = e.clientY + "px";
+      document.body.appendChild(p);
+      var a = (Math.PI * 2 * i) / 9, d = 36 + Math.random() * 46;
+      p.animate(
+        [{ transform: "translate(-50%,-50%) scale(1)", opacity: 1 },
+         { transform: "translate(" + Math.cos(a) * d + "px," + (Math.sin(a) * d + 34) + "px) rotate(" + (180 + Math.random() * 220) + "deg) scale(.3)", opacity: 0 }],
+        { duration: 800, easing: "cubic-bezier(.16,1,.3,1)" }
+      ).onfinish = p.remove.bind(p);
+    }
+  });
+
+  /* Avance por scroll, con inercia para que se sienta fluido. */
   var limita = function (v) { return Math.min(1, Math.max(0, v)); };
   var suave = function (t) { return t * t * (3 - 2 * t); };
-  var avanceDe = function (el) {
-    var r = el.getBoundingClientRect();
-    return limita(-r.top / (r.height - window.innerHeight));
-  };
-  /* Cada lámina sube durante el tramo central de su paso y luego se detiene. */
-  var subida = function (s, i) { return i <= 0 ? 1 : suave(limita((s - (i - 1) - 0.2) / 0.65)); };
-
+  var y = window.scrollY, alto = window.innerHeight;
   var portada = document.querySelector("[data-portada]");
+  var intro = portada.querySelector(".intro");
   var capas = Array.from(portada.querySelectorAll(".capa"));
   var escenas = Array.from(document.querySelectorAll("[data-escena]")).map(function (el) {
-    return {
-      el: el,
-      pasos: Array.from(el.querySelectorAll(".paso")),
-      botones: Array.from(el.querySelectorAll("[data-ir]")),
-      marcas: Array.from(el.querySelectorAll(".avance i")),
-    };
+    return { el: el, pasos: Array.from(el.querySelectorAll(".paso")),
+      botones: Array.from(el.querySelectorAll("[data-ir]")), marcas: Array.from(el.querySelectorAll(".avance i")) };
   });
   var cuaderno = document.querySelector("[data-cuaderno]");
+  var anillo = document.querySelector(".wsp-avance circle");
 
-  var mueve = function (el, s, i) {
+  var arriba = function (el) { return el.getBoundingClientRect().top + window.scrollY; };
+  var avanceDe = function (el) { return limita((y - arriba(el)) / (el.offsetHeight - alto)); };
+  var subida = function (s, i) { return i <= 0 ? 1 : suave(limita((s - (i - 1) - 0.1) / 0.8)); };
+  var mueve = function (el, foto, s, i, fondo) {
     var u = subida(s, i);
-    el.style.setProperty("--y", ((1 - u) * 100).toFixed(2) + "%");
-    el.style.setProperty("--dentro", ((1 - u) * 9).toFixed(2) + "%");
-    el.style.setProperty("--zoom", (1.02 + 0.08 * limita(s - i + 0.8)).toFixed(4));
+    el.style.setProperty("--y", ((1 - u) * 100).toFixed(3) + "%");
+    foto.style.setProperty("--dentro", ((1 - u) * fondo).toFixed(3) + "%");
+    foto.style.setProperty("--zoom", (1.02 + 0.1 * limita(s - i + 0.8)).toFixed(4));
     return u;
   };
 
   var pinta = function () {
-    /* Portada: primer tramo, la foto se abre; después, una lámina por tramo. */
     var t = avanceDe(portada) * 3.2;
     var abre = suave(limita(t / 0.9));
     portada.style.setProperty("--e", abre.toFixed(4));
-    var s = Math.max(0, t - 1);
-    var activa = 0;
-    capas.forEach(function (capa, i) {
-      if (mueve(capa, s, i) > 0.5) activa = i;
-    });
+    var s = Math.max(0, t - 1), activa = 0;
+    capas.forEach(function (capa, i) { if (mueve(capa, capa, s, i, -60) > 0.5) activa = i; });
     capas.forEach(function (capa, i) {
       var luz = i === activa ? (i === 0 ? suave(limita((abre - 0.6) / 0.4)) : 1) : 0;
       capa.toggleAttribute("data-on", luz > 0);
       capa.style.setProperty("--luz", i === 0 && activa !== 0 ? "1" : luz.toFixed(3));
     });
-    portada.querySelector(".intro").style.visibility = abre > 0.6 ? "hidden" : "visible";
+    intro.style.visibility = abre > 0.8 ? "hidden" : "visible";
 
     escenas.forEach(function (escena) {
-      var p = avanceDe(escena.el) * (escena.pasos.length - 1);
-      var activo = 0;
+      var p = avanceDe(escena.el) * (escena.pasos.length - 1), activo = 0;
       escena.pasos.forEach(function (paso, i) {
-        if (mueve(paso, p, i) > 0.45) activo = i;
+        var foto = paso.querySelector(".foto");
+        if (mueve(foto, foto, p, i, 9) > 0.5) activo = i;
       });
       escena.pasos.forEach(function (paso, i) {
         paso.toggleAttribute("data-on", i === activo);
@@ -265,27 +381,35 @@
     });
 
     if (cuaderno) {
-      var alto = window.innerHeight;
-      var c = cuaderno.getBoundingClientRect();
-      var q = suave(limita((alto - c.top) / (alto * 0.8)));
-      cuaderno.style.transform =
-        "rotate(" + (-5 * (1 - q)).toFixed(2) + "deg) scale(" + (0.86 + 0.14 * q).toFixed(3) + ")";
+      var q = suave(limita((alto - (arriba(cuaderno) - y)) / (alto * 0.8)));
+      cuaderno.style.transform = "rotate(" + (-6 * (1 - q)).toFixed(2) + "deg) scale(" + (0.84 + 0.16 * q).toFixed(3) + ")";
     }
+    if (anillo) anillo.style.strokeDashoffset = (100 - 100 * limita(y / (document.documentElement.scrollHeight - alto))).toFixed(2);
   };
 
-  var pendiente = false;
+  var corriendo = false, antes = 0;
+  var cuadro = function (ahora) {
+    var k = 1 - Math.exp(-Math.min(64, ahora - antes) / 85);
+    antes = ahora;
+    y += (window.scrollY - y) * k;
+    if (Math.abs(window.scrollY - y) < 0.4) y = window.scrollY;
+    pinta();
+    corriendo = y !== window.scrollY;
+    if (corriendo) requestAnimationFrame(cuadro);
+  };
   var pide = function () {
-    if (pendiente) return;
-    pendiente = true;
-    requestAnimationFrame(function () { pendiente = false; pinta(); });
+    alto = window.innerHeight;
+    if (corriendo) return;
+    corriendo = true;
+    antes = performance.now();
+    requestAnimationFrame(cuadro);
   };
 
   escenas.forEach(function (escena) {
     escena.botones.forEach(function (b) {
       b.addEventListener("click", function () {
-        var recorrido = escena.el.offsetHeight - window.innerHeight;
-        var arriba = escena.el.getBoundingClientRect().top + window.scrollY;
-        window.scrollTo({ top: arriba + (recorrido * Number(b.dataset.ir)) / (escena.pasos.length - 1) });
+        var recorrido = escena.el.offsetHeight - alto;
+        window.scrollTo({ top: arriba(escena.el) + (recorrido * Number(b.dataset.ir)) / (escena.pasos.length - 1) });
       });
     });
   });
