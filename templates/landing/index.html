@@ -18,31 +18,44 @@
 
 <nav class="site-nav" id="nav-principal" aria-label="Navegación principal" data-nav>
   <a href="#inicio">Inicio</a>
+  <a href="#club">Club Journal</a>
+  <a href="#experiencias">Experiencias privadas</a>
   <a href="#agenda">Agenda</a>
-  <a href="#experiencias">Experiencias</a>
   <a href="#galeria">Galería</a>
   <a href="#sobre-mi">Sobre mí</a>
   <a href="#contacto">Contacto</a>
 </nav>
 
+<div class="hilo" aria-hidden="true"><i></i><span><b></b></span></div>
+<button class="mover" type="button" data-mover hidden></button>
+
 <main id="contenido-principal">
   <section class="portada" id="inicio" data-portada>
       <div class="pin">
         <div class="intro">
+          <p class="antetitulo">Una pausa para crear y conectar</p>
           <h1 class="titulo">
-            <span class="linea"><span>La hora del té,</span></span>
-            <span class="linea"><span><em>una pausa</em></span></span>
-            <span class="linea"><span>para el alma.</span></span>
+            <span class="linea"><span>Hay momentos</span></span>
+            <span class="linea"><span>que merecen</span></span>
+            <span class="linea"><span><em>disfrutarse</em></span></span>
+            <span class="linea"><span><em>sin prisa.</em></span></span>
           </h1>
           <svg class="vapor" viewBox="0 0 160 20" aria-hidden="true"><path d="M2 12C22 2 40 2 58 11s36 9 52 0 30-9 48-2" pathLength="1"/></svg>
-          <p class="bajada">{{ site.descriptor }}.</p>
-          <div class="acciones"><a class="boton" href="#arma">Arma tu encuentro</a></div>
+          <p class="bajada">En De Taza en Taza creamos experiencias donde el té, la creatividad y el autocuidado se encuentran. Diseñamos encuentros para compartir, crear, conectar y regalarse una pausa de la rutina.</p>
+          <div class="acciones">
+            <a class="boton" href="#experiencias">Descubre las experiencias</a>
+            <a class="enlace" href="{{ cotiza }}" target="_blank" rel="noopener noreferrer">Cotiza tu encuentro</a>
+          </div>
+          <a class="autora" href="#sobre-mi">
+            <img src="{% if site.founder_image %}{{ site.founder_image.url }}{% else %}{% static 'img/real/founder-natali.jpg' %}{% endif %}" alt="" width="52" height="52">
+            <span><strong>Natali Carcey</strong>Fundadora y facilitadora</span>
+          </a>
         </div>
 
         <div class="marco">
           <figure class="capa">
             <img src="{% if site.hero_image %}{{ site.hero_image.url }}{% else %}{% static 'img/real/portada-taza.jpg' %}{% endif %}" alt="Infusión azul en taza amarilla junto a manos armando un journal" fetchpriority="high">
-            <figcaption><h2>Té, papel <em>y calma.</em></h2></figcaption>
+            <figcaption><h2>Pequeños rituales, <em>grandes momentos.</em></h2><p>Té · creatividad · encuentros</p></figcaption>
           </figure>
           <figure class="capa">
             <img src="{% static 'img/real/portada-mesa.jpg' %}" alt="Mesa preparada con mantel vichy, bolsas de regalo y materiales" loading="lazy">
@@ -60,7 +73,51 @@
     <div>{% for vez in "12" %}<span>Té</span><span>Journaling creativo</span><span>Scrapbook</span><span>Degustaciones</span><span>Celebraciones</span>{% endfor %}</div>
   </div></div>
 
-  <!-- AGENDA AUTOGESTIONABLE: PROXIMOS TALLERES -->
+  <section class="propuestas" id="propuestas">
+    <h2>Experiencias para compartir, <em>crear y conectar.</em></h2>
+    <p class="section-lead">Desde encuentros en torno al té hasta celebraciones diseñadas a tu medida. Cada propuesta nace de una idea y toma forma cuidando cada detalle.</p>
+    <div class="abanico">
+      <a href="#club">
+        <img src="{% static 'img/real/exp-club.jpg' %}" alt="" loading="lazy">
+        <h3>Club Journal de Tecitos</h3>
+        <p>Un espacio para disfrutar del té, explorar el journaling creativo y compartir con una comunidad que disfruta los pequeños rituales.</p>
+      </a>
+      <a href="#experiencias">
+        <img src="{% static 'img/real/exp-celebraciones.jpg' %}" alt="" loading="lazy">
+        <h3>Celebraciones privadas</h3>
+        <p>Cumpleaños, despedidas, reuniones y ocasiones especiales convertidas en experiencias creativas y memorables.</p>
+      </a>
+      <a href="#experiencias">
+        <img src="{% static 'img/real/exp-equipos.jpg' %}" alt="" loading="lazy">
+        <h3>Experiencias para empresas</h3>
+        <p>Talleres y pausas creativas para equipos que buscan compartir, conectar y vivir algo diferente.</p>
+      </a>
+    </div>
+  </section>
+
+  <section class="club" id="club">
+      <div class="collage" data-collage aria-hidden="true">
+        <img src="{% static 'img/real/portada-journal.jpg' %}" alt="" loading="lazy">
+        <img src="{% static 'img/real/exp-club.jpg' %}" alt="" loading="lazy">
+        <img src="{% static 'img/real/portada-mesa.jpg' %}" alt="" loading="lazy">
+        <b>época de florecer</b>
+      </div>
+      <div class="club-texto">
+        <h2 class="titulo">Club Journal <em>de Tecitos</em></h2>
+        <p>{{ club.summary }}</p>
+        <ul class="puntos">
+          <li>Journaling creativo y scrapbook.</li>
+          <li>Degustaciones e intercambio de té.</li>
+          <li>Temáticas especiales y actividades guiadas.</li>
+          <li>Materiales creativos y detalles preparados para cada sesión.</li>
+        </ul>
+        <details class="mas mas--club"><summary>Ver detalle</summary><p>{{ club.detail }}</p></details>
+        <p>Tenemos nuevas temáticas y encuentros durante el año. Escríbenos para conocer las próximas fechas y consultar por tu lugar.</p>
+        <a class="boton" href="{% wa_url site.whatsapp_number club.wa_message %}" target="_blank" rel="noopener noreferrer">Consultar próximas fechas</a>
+      </div>
+    </section>
+
+    <!-- AGENDA AUTOGESTIONABLE: PROXIMOS TALLERES -->
   <section class="section" id="agenda">
     <div class="container">
       <div class="section-head">
@@ -94,20 +151,9 @@
     </div>
   </section>
 
-  <section class="club" id="club">
-      <figure class="cuaderno" data-cuaderno>
-        <img src="{% static 'img/real/portada-journal.jpg' %}" alt="Journal abierto con sobres de té, blondas y recortes: época de florecer" loading="lazy">
-      </figure>
-      <div class="club-texto">
-        <h2 class="titulo">Club Journal <em>de Tecitos</em></h2>
-        <p>Un espacio de encuentros presenciales donde el té y el journaling se unen para crear momentos de inspiración, creatividad y conexión.</p>
-        <a class="boton" href="{% wa_url site.whatsapp_number 'Hola Natali! Me gustaría conocer las próximas fechas del Club Journal de Tecitos.' %}" target="_blank" rel="noopener noreferrer">Consultar próximas fechas</a>
-      </div>
-    </section>
-
-    <section class="escena escena--exp" id="experiencias" data-escena>
+  <section class="escena escena--exp" id="experiencias" data-escena style="--n: {{ experiences|length }}">
       <div class="fija">
-        <h2 class="exp-titulo">Tu ocasión, <em>nuestra inspiración.</em></h2>
+        <div class="exp-titulo"><p class="antetitulo">Diseñadas a tu medida</p><h2>Tu ocasión, <em>nuestra inspiración.</em></h2><p class="exp-intro">Creamos propuestas para distintos momentos, públicos y celebraciones. Puedes elegir un taller o combinar distintos elementos para diseñar una experiencia completa.</p></div>
         <div class="avance" aria-hidden="true">{% for exp in experiences %}<i></i>{% endfor %}</div>
         <nav class="indice" aria-label="Experiencias">
           {% for exp in experiences %}<button type="button" data-ir="{{ forloop.counter0 }}">{{ exp.title }}</button>{% endfor %}
@@ -142,8 +188,10 @@
 
     <section class="integral">
     <div>
-      <h2>Servicio integral <em>Full Experience</em></h2>
-      <p>Tú imaginas la ocasión, nosotras creamos la experiencia. También puedes contratar solo la actividad que necesitas.</p>
+      <p class="antetitulo">Servicio integral</p>
+      <h2>Tú imaginas la ocasión, <em>nosotras creamos la experiencia.</em></h2>
+      <p>Podemos encargarnos de la planificación, temática, ambientación, montaje de mesas, materiales, kits personalizados y facilitación del taller. También puedes contratar solo la actividad que necesitas.</p>
+      <div class="acciones"><a class="boton boton--claro" href="{% wa_url site.whatsapp_number 'Hola Natali! Quiero que diseñemos una experiencia completa.' %}" target="_blank" rel="noopener noreferrer">Diseñemos tu experiencia</a></div>
     </div>
     <ul aria-label="Componentes del servicio integral">
       {% for label in full_experience_items %}<li>{{ label }}</li>{% endfor %}
@@ -174,9 +222,10 @@
   <section class="section" id="galeria">
     <div class="container">
       <div class="section-head">
-        <h2>Talleres <em>anteriores</em></h2>
+        <p class="antetitulo">Momentos que inspiran</p>
+        <h2>Un vistazo a <em>nuestro universo.</em></h2>
         <p class="section-lead">
-          Un vistazo a nuestras tardes de té, papelería y mesa compartida. Toca un recuerdo para ver las fotos.
+          Encuentros, detalles y creaciones. Club Journal · Mesas de té · Kits creativos · Talleres. Toca un recuerdo para ver las fotos.
         </p>
       </div>
 
@@ -278,10 +327,9 @@
       </div>
 
       <div class="about-copy">
-        <h2>Detrás de <em>cada taza</em></h2>
-        <p class="about-role">
-          ¡Hola! Soy Natali. Trabajadora Social, creadora y facilitadora de experiencias en De Taza en Taza.
-        </p>
+        <p class="antetitulo">Detrás de cada taza</p>
+        <h2>¡Hola! <em>Soy Natali.</em></h2>
+        <p class="about-role">Soy Trabajadora Social, creadora y facilitadora de experiencias en De Taza en Taza.</p>
         <p>
           Me apasiona crear espacios donde la creatividad, los pequeños rituales y los momentos
           compartidos se convierten en experiencias especiales.
@@ -295,6 +343,8 @@
           Creo que la magia de una experiencia está también en esos pequeños detalles que hacen
           que alguien se sienta especial.
         </p>
+        <p>A través de De Taza en Taza quiero compartir esa pasión, diseñando talleres y encuentros que inviten a crear, conectar y disfrutar.</p>
+        <svg class="firma" data-firma viewBox="0 0 320 90" role="img" aria-label="Natali Carcey"><text x="4" y="62">Natali Carcey</text></svg>
       </div>
     </div>
   </section>
@@ -324,9 +374,11 @@
 
   <!-- CTA FINAL / CONTACTO -->
   <section class="cierre" id="contacto">
-    <h2 class="titulo">¿Preparamos tu <em>próxima pausa?</em></h2>
-    <p>Escríbeme y te cuento fechas, cupos y cómo armar una experiencia a tu medida para tu grupo, celebración o empresa en la Región de Valparaíso.</p>
-    <div class="acciones"><a class="boton" href="{{ cotiza }}" target="_blank" rel="noopener noreferrer">Escríbeme por WhatsApp</a></div>
+    <p class="antetitulo">Hagamos algo especial</p>
+    <h2 class="titulo">Cuéntanos qué <em>tienes en mente.</em></h2>
+    <p>¿Estás organizando una celebración, buscas un taller para tu equipo o quieres crear un encuentro diferente? Escríbenos y diseñaremos una propuesta según tu idea.</p>
+    <p>{{ site.coverage_text }}</p>
+    <div class="acciones"><a class="boton" href="{{ cotiza }}" target="_blank" rel="noopener noreferrer">Solicitar cotización por WhatsApp</a></div>
     <dl class="contacto-datos">
       <div><dt>WhatsApp</dt><dd><a href="{{ cotiza }}" target="_blank" rel="noopener noreferrer">{{ site.whatsapp_display }}</a></dd></div>
       <div><dt>Instagram</dt><dd><a href="{{ site.instagram_url }}" target="_blank" rel="noopener noreferrer">{{ site.instagram_handle }}</a></dd></div>
@@ -348,7 +400,8 @@
       {% endif %}
       <div>
         <strong>© 2026 {{ site.brand_name }}</strong>
-        <p>Té · Creatividad · Autocuidado · {{ site.descriptor }}</p>
+        <p>{{ site.tagline }}</p>
+        <p>{{ site.descriptor }}</p>
       </div>
     </div>
 

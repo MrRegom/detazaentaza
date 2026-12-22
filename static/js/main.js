@@ -244,6 +244,18 @@
     }, { passive: true });
   }
 
+  /* En equipos con movimiento reducido, la persona decide si lo activa. */
+  var mover = document.querySelector("[data-mover]");
+  if (mover && document.documentElement.classList.contains("reducido")) {
+    mover.hidden = false;
+    mover.textContent = conMovimiento ? "Pausar animaciones" : "✿ Ver con animaciones";
+    if (conMovimiento) document.querySelector("[data-nav]").appendChild(mover);
+    mover.addEventListener("click", function () {
+      try { localStorage.setItem("movimiento", conMovimiento ? "no" : "si"); } catch (e) {}
+      location.href = location.pathname;
+    });
+  }
+
   if (!conMovimiento) return;
 
   /* Apariciones al entrar en pantalla. */
@@ -271,7 +283,7 @@
     });
   };
   if ("IntersectionObserver" in window) {
-    var titulos = ".section h2, .integral h2, .arma h2, .cierre h2, .club-texto h2";
+    var titulos = ".section h2, .integral h2, .arma h2, .cierre h2, .club-texto h2, .propuestas h2";
     document.querySelectorAll(titulos).forEach(function (h) { n = 0; parte(h); });
     marca(titulos, "titulo");
     marca(".workshop-media, .album-frame, .retrato img", "foto");
@@ -284,7 +296,7 @@
       });
     }, { rootMargin: "0px 0px -8% 0px" });
     /* Las fotos recortadas se observan por su contenedor. */
-    document.querySelectorAll("[data-aparece]").forEach(function (el) { vigia.observe(el); });
+    document.querySelectorAll("[data-aparece], .abanico, [data-firma]").forEach(function (el) { vigia.observe(el); });
   }
 
   /* Inclinación con brillo (solo con mouse). */
@@ -335,7 +347,8 @@
     return { el: el, pasos: Array.from(el.querySelectorAll(".paso")),
       botones: Array.from(el.querySelectorAll("[data-ir]")), marcas: Array.from(el.querySelectorAll(".avance i")) };
   });
-  var cuaderno = document.querySelector("[data-cuaderno]");
+  var collage = document.querySelector("[data-collage]");
+  var hilo = document.querySelector(".hilo");
   var anillo = document.querySelector(".wsp-avance circle");
 
   var arriba = function (el) { return el.getBoundingClientRect().top + window.scrollY; };
@@ -348,6 +361,16 @@
     foto.style.setProperty("--zoom", (1.02 + 0.1 * limita(s - i + 0.8)).toFixed(4));
     return u;
   };
+
+  /* En el celular la foto parte justo debajo del texto, sea cual sea su largo. */
+  var mide = function () {
+    if (window.innerWidth >= 900) return portada.style.removeProperty("--alto-texto");
+    var tope = Math.min(intro.offsetHeight + 16, window.innerHeight - 90);
+    portada.style.setProperty("--alto-texto", tope + "px");
+  };
+  mide();
+  window.addEventListener("resize", mide);
+  if (document.fonts) document.fonts.ready.then(mide);
 
   var pinta = function () {
     var t = avanceDe(portada) * 3.2;
@@ -380,9 +403,16 @@
       });
     });
 
-    if (cuaderno) {
-      var q = suave(limita((alto - (arriba(cuaderno) - y)) / (alto * 0.8)));
-      cuaderno.style.transform = "rotate(" + (-6 * (1 - q)).toFixed(2) + "deg) scale(" + (0.84 + 0.16 * q).toFixed(3) + ")";
+    if (collage) {
+      var arma = suave(limita((alto - (arriba(collage) - y)) / (alto * 0.85)));
+      collage.style.setProperty("--a", arma.toFixed(4));
+    }
+    if (hilo) {
+      var todo = limita(y / (document.documentElement.scrollHeight - alto));
+      var mece = Math.max(-16, Math.min(16, (window.scrollY - y) * 0.12));
+      hilo.style.setProperty("--baja", todo.toFixed(4));
+      hilo.style.setProperty("--mece", mece.toFixed(2) + "deg");
+      hilo.style.setProperty("--ver", y > arriba(portada) + portada.offsetHeight - alto ? "1" : "0");
     }
     if (anillo) anillo.style.strokeDashoffset = (100 - 100 * limita(y / (document.documentElement.scrollHeight - alto))).toFixed(2);
   };

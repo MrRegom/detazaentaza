@@ -35,8 +35,7 @@ EXPERIENCES = [
         "badge": "Cada mes",
         "title": "Talleres temáticos",
         "summary": (
-            "Grupos pequeños con una temática nueva cada mes, inspirada en estaciones, "
-            "temporadas especiales y universos creativos, con todos los materiales listos."
+            "Propuestas inspiradas en estaciones, temporadas especiales, celebraciones y universos creativos."
         ),
         "detail": "",
         "bullets": [],
@@ -109,8 +108,7 @@ EXPERIENCES = [
         "badge": "Papelería",
         "title": "Journaling creativo & Scrapbook",
         "summary": (
-            "Creación de journals, collage, decoración de libretas, escritura creativa "
-            "y composición visual con papeles, sellos y cintas."
+            "Creación de journals, collage, decoración de libretas, escritura creativa y composición visual."
         ),
         "detail": "",
         "bullets": [],
@@ -127,10 +125,9 @@ EXPERIENCES = [
     {
         "slug": "celebraciones-privadas",
         "badge": "Celebraciones",
-        "title": "Despedidas y cumpleaños",
+        "title": "Celebraciones privadas",
         "summary": (
-            "Cumpleaños, despedidas de soltera, reuniones de amigas y ocasiones especiales "
-            "convertidas en un plan distinto: té, papel y recuerdos para llevar."
+            "Cumpleaños, despedidas de soltera, reuniones de amigas y encuentros especiales."
         ),
         "detail": "",
         "bullets": [],
@@ -148,10 +145,9 @@ EXPERIENCES = [
     {
         "slug": "experiencias-corporativas",
         "badge": "Empresas",
-        "title": "Pausas creativas para equipos",
+        "title": "Experiencias corporativas",
         "summary": (
-            "Bienestar y creatividad para tu equipo: talleres colaborativos y actividades "
-            "de integración, en tu oficina o en un espacio aparte."
+            "Pausas creativas, talleres colaborativos y actividades de integración para equipos y organizaciones."
         ),
         "detail": "",
         "bullets": [],
@@ -425,7 +421,8 @@ def landing_view(request):
     context = {
         "site": site,
         "workshops": workshops,
-        "experiences": EXPERIENCES,
+        "experiences": [e for e in EXPERIENCES if e["slug"] != "club-journal"],
+        "club": next(e for e in EXPERIENCES if e["slug"] == "club-journal"),
         "full_experience_items": FULL_EXPERIENCE_ITEMS,
         "booking_steps": BOOKING_STEPS,
         "albums": album_payload,
