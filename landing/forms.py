@@ -41,6 +41,7 @@ class WorkshopForm(forms.ModelForm):
             "cover_alt",
             "placeholder_variant",
             "duration_text",
+            "location_text",
             "show_price",
             "price_text",
             "includes_text",

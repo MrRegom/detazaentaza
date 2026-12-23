@@ -40,6 +40,10 @@
       {% endif %}
     </p>
 
+    {% if workshop.location_text %}
+      <p class="workshop-lugar"><strong>Lugar:</strong> {{ workshop.location_text }}</p>
+    {% endif %}
+
     <div class="workshop-dates" aria-label="Fechas de {{ workshop.title }}">
       {% for slot in workshop.dates.all %}
         <div class="date-row">

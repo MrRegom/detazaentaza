@@ -52,6 +52,12 @@
         {{ form.duration_text }}
       </div>
 
+      <div class="field field--full">
+        <label for="{{ form.location_text.id_for_label }}">{{ form.location_text.label }}</label>
+        {{ form.location_text }}
+        <span class="field-help">{{ form.location_text.help_text }}</span>
+      </div>
+
       <div class="field">
         <label for="{{ form.order.id_for_label }}">{{ form.order.label }}</label>
         {{ form.order }}

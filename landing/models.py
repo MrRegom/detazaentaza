@@ -152,6 +152,14 @@ class Workshop(models.Model):
         blank=True,
         help_text="Ejemplo: 2 h 30 min",
     )
+    location_text = models.CharField(
+        "Lugar (opcional)",
+        max_length=140,
+        blank=True,
+        default="",
+        db_default="",
+        help_text="Ejemplo: Cafetería y dirección, Viña del Mar. Se muestra en la página.",
+    )
     price_text = models.CharField(
         "Valor referencial (opcional)",
         max_length=60,

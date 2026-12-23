@@ -147,6 +147,7 @@ class PanelTests(TestCase):
             "cover_alt": "Ilustración del taller botánico",
             "placeholder_variant": "current",
             "duration_text": "2 h 30",
+            "location_text": "Café La Pausa, Viña del Mar",
             "show_price": "",
             "price_text": "",
             "includes_text": "Materiales incluidos\nTé de cortesía",
@@ -192,6 +193,9 @@ class PanelTests(TestCase):
 
         # Limpiar archivo temporal creado en media/ durante el test
         workshop.cover_image.delete(save=False)
+        workshop.refresh_from_db()
+        self.assertEqual(workshop.location_text, "Café La Pausa, Viña del Mar")
+        self.assertContains(self.client.get(reverse("landing:home")), "Café La Pausa, Viña del Mar")
 
     def test_invalid_file_extension_rejected(self):
         self.client.force_login(self.staff)

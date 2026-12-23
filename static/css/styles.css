@@ -469,3 +469,5 @@ section[id] { scroll-margin-top: 0; }
 }
 .site-nav .mover { position: static; align-self: flex-start; flex: none; margin-top: 22px; }
 @media (min-width: 900px) { .site-nav .mover { align-self: center; } }
+.workshop-lugar { margin-top: 10px; font-size: 15px; }
+.workshop-lugar strong { font-weight: 600; }
