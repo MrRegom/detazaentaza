@@ -6,14 +6,14 @@
 <div class="panel-page-head">
   <div>
     <h1>Marca y fotos principales</h1>
-    <p>Reemplaza aquí el logo oficial, la foto de portada del hero y el retrato de Natali sin tocar código.</p>
+    <p>Logo, foto de portada y datos de contacto. Tu foto y tu historia están en "Sobre mí".</p>
   </div>
 </div>
 
 <form method="post" enctype="multipart/form-data" class="panel-form-layout" novalidate>
   {% csrf_token %}
   <section class="panel-section-card">
-    <h2>Imágenes oficiales</h2>
+    <h2>Imágenes</h2>
     <div class="form-grid">
       <div class="field field--full">
         <label for="{{ form.logo_image.id_for_label }}">{{ form.logo_image.label }}</label>
@@ -24,11 +24,6 @@
         <label for="{{ form.hero_image.id_for_label }}">{{ form.hero_image.label }}</label>
         {{ form.hero_image }}
         {% if form.hero_image.errors %}<p class="field-error">{{ form.hero_image.errors.0 }}</p>{% endif %}
-      </div>
-      <div class="field field--full">
-        <label for="{{ form.founder_image.id_for_label }}">{{ form.founder_image.label }}</label>
-        {{ form.founder_image }}
-        {% if form.founder_image.errors %}<p class="field-error">{{ form.founder_image.errors.0 }}</p>{% endif %}
       </div>
     </div>
   </section>
@@ -56,7 +51,7 @@
   </section>
 
   <div class="panel-submit-bar">
-    <button type="submit" class="panel-btn panel-btn--primary">Guardar marca</button>
+    <button type="submit" class="panel-btn panel-btn--primary">Guardar cambios</button>
   </div>
 </form>
 {% endblock %}

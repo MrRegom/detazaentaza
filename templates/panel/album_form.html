@@ -6,7 +6,7 @@
 <div class="panel-page-head">
   <div>
     <h1>{% if is_new %}Crear álbum{% else %}Editar álbum: {{ album.title }}{% endif %}</h1>
-    <p>Sube la portada del recuerdo y agrega fotografías para la galería interactiva.</p>
+    <p>Las fotos que agregues aparecen en "Últimos encuentros".</p>
   </div>
   <a href="{% url 'landing:panel_album_list' %}" class="panel-btn panel-btn--ghost">← Volver</a>
 </div>
@@ -50,40 +50,40 @@
   </section>
 
   <section class="panel-section-card">
-    <h2>Fotos dentro del álbum</h2>
+    <h2>Fotos</h2>
+    <label class="subir" data-subir>
+      <strong>+ Agregar fotos</strong>
+      <span>Puedes elegir varias a la vez</span>
+      <input type="file" name="nuevas" accept="image/jpeg,image/png,image/webp" multiple>
+    </label>
+    <p class="field-help" data-subir-estado aria-live="polite"></p>
+    <div class="mosaico" data-subir-vista></div>
+
     {{ formset.management_form }}
-    <div class="formset-list">
+    <div class="mosaico">
       {% for pform in formset %}
-        <div class="formset-row">
+        <div class="mosaico-foto">
           {% for hidden in pform.hidden_fields %}{{ hidden }}{% endfor %}
-          <div class="form-grid">
-            <div class="field">
-              <label for="{{ pform.image.id_for_label }}">{{ pform.image.label }}</label>
-              {{ pform.image }}
-              {% if pform.image.errors %}<p class="field-error">{{ pform.image.errors.0 }}</p>{% endif %}
-            </div>
-            <div class="field">
-              <label for="{{ pform.caption.id_for_label }}">{{ pform.caption.label }}</label>
-              {{ pform.caption }}
-            </div>
-            <div class="field">
-              <label for="{{ pform.order.id_for_label }}">{{ pform.order.label }}</label>
-              {{ pform.order }}
-            </div>
-            {% if pform.instance.pk %}
-              <div class="field field--check">
-                {{ pform.DELETE }}
-                <label for="{{ pform.DELETE.id_for_label }}">Eliminar foto</label>
-              </div>
-            {% endif %}
+          {{ pform.image }}
+          {% if pform.image.errors %}<p class="field-error">{{ pform.image.errors.0 }}</p>{% endif %}
+          <div class="field">
+            <label for="{{ pform.caption.id_for_label }}">{{ pform.caption.label }}</label>
+            {{ pform.caption }}
           </div>
+          <div class="field">
+            <label for="{{ pform.order.id_for_label }}">{{ pform.order.label }}</label>
+            {{ pform.order }}
+          </div>
+          {% if pform.instance.pk %}
+            <div class="field field--check">{{ pform.DELETE }}<label for="{{ pform.DELETE.id_for_label }}">Eliminar foto</label></div>
+          {% endif %}
         </div>
       {% endfor %}
     </div>
   </section>
 
   <div class="panel-submit-bar">
-    <button type="submit" class="panel-btn panel-btn--primary">Guardar álbum</button>
+    <button type="submit" class="panel-btn panel-btn--primary">Guardar cambios</button>
     <a href="{% url 'landing:panel_album_list' %}" class="panel-btn panel-btn--ghost">Cancelar</a>
   </div>
 </form>

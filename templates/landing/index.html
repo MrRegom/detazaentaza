@@ -293,29 +293,14 @@
           {% else %}
             <img src="{% static 'img/real/founder-natali.jpg' %}" alt="Natali Carcey, Trabajadora Social y fundadora de De Taza en Taza" width="380" height="450" loading="lazy">
           {% endif %}
-          <figcaption>detrás de cada taza</figcaption>
         </figure>
       </div>
 
       <div class="about-copy">
-        <p class="antetitulo">Detrás de cada taza</p>
-        <h2>¡Hola! <em>Soy Natali.</em></h2>
-        <p class="about-role">Soy Trabajadora Social, creadora y facilitadora de experiencias en De Taza en Taza.</p>
-        <p>
-          Me apasiona crear espacios donde la creatividad, los pequeños rituales y los momentos
-          compartidos se convierten en experiencias especiales.
-        </p>
-        <p>
-          Soy metódica, organizada y detallista. Disfruto planificar cada encuentro, cuidar la
-          estética visual, combinar colores, preparar materiales y dar vida a propuestas donde
-          cada elemento tiene un lugar.
-        </p>
-        <p>
-          Creo que la magia de una experiencia está también en esos pequeños detalles que hacen
-          que alguien se sienta especial.
-        </p>
-        <p>A través de De Taza en Taza quiero compartir esa pasión, diseñando talleres y encuentros que inviten a crear, conectar y disfrutar.</p>
-        <svg class="firma" data-firma viewBox="0 0 320 90" role="img" aria-label="Natali Carcey"><text x="4" y="62">Natali Carcey</text></svg>
+        <h2>{{ site.about_greeting }} <em>{{ site.about_name }}</em></h2>
+        <p class="about-role">{{ site.about_role }}</p>
+        {{ site.about_text|linebreaks }}
+        {% if site.about_signature %}<svg class="firma" data-firma viewBox="0 0 320 90" role="img" aria-label="{{ site.about_signature }}"><text x="4" y="62">{{ site.about_signature }}</text></svg>{% endif %}
       </div>
     </div>
   </section>

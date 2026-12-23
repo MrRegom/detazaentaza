@@ -71,6 +71,31 @@ class SiteConfiguration(models.Model):
         blank=True,
         null=True,
     )
+    about_greeting = models.CharField(
+        "Saludo", max_length=60,
+        default='¡Hola!',
+        db_default='¡Hola!',
+    )
+    about_name = models.CharField(
+        "Presentación", max_length=80,
+        default='Soy Natali.',
+        db_default='Soy Natali.',
+    )
+    about_role = models.CharField(
+        "Frase destacada", max_length=220,
+        default='Soy Trabajadora Social, creadora y facilitadora de experiencias en De Taza en Taza.',
+        db_default='Soy Trabajadora Social, creadora y facilitadora de experiencias en De Taza en Taza.',
+    )
+    about_text = models.TextField(
+        "Tu historia", help_text="Deja una línea en blanco entre párrafos.",
+        default='Me apasiona crear espacios donde la creatividad, los pequeños rituales y los momentos compartidos se convierten en experiencias especiales.\n\nSoy metódica, organizada y detallista. Disfruto planificar cada encuentro, cuidar la estética visual, combinar colores, preparar materiales y dar vida a propuestas donde cada elemento tiene un lugar.\n\nCreo que la magia de una experiencia está también en esos pequeños detalles que hacen que alguien se sienta especial.\n\nA través de De Taza en Taza quiero compartir esa pasión, diseñando talleres y encuentros que inviten a crear, conectar y disfrutar.',
+        db_default='Me apasiona crear espacios donde la creatividad, los pequeños rituales y los momentos compartidos se convierten en experiencias especiales.\n\nSoy metódica, organizada y detallista. Disfruto planificar cada encuentro, cuidar la estética visual, combinar colores, preparar materiales y dar vida a propuestas donde cada elemento tiene un lugar.\n\nCreo que la magia de una experiencia está también en esos pequeños detalles que hacen que alguien se sienta especial.\n\nA través de De Taza en Taza quiero compartir esa pasión, diseñando talleres y encuentros que inviten a crear, conectar y disfrutar.',
+    )
+    about_signature = models.CharField(
+        "Firma", max_length=40, blank=True,
+        default='Natali Carcey',
+        db_default='Natali Carcey',
+    )
     updated_at = models.DateTimeField("Ultima actualizacion", auto_now=True)
 
     class Meta:

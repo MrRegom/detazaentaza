@@ -2,9 +2,11 @@
 from functools import wraps
 from types import SimpleNamespace
 
+from django import forms
 from django.contrib import messages
-from django.contrib.auth import login, logout
-from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth import get_user_model, login, logout, update_session_auth_hash
+from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm, SetPasswordForm
+from django.core.exceptions import ValidationError
 from django.db import DatabaseError
 from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404, redirect, render
@@ -12,12 +14,16 @@ from django.templatetags.static import static
 from django.views.decorators.http import require_http_methods
 
 from .forms import (
+    AboutForm,
+    EditarUsuarioForm,
+    NuevoUsuarioForm,
     PastWorkshopAlbumForm,
     PastWorkshopPhotoFormSet,
     SiteBrandImagesForm,
     TestimonialForm,
     WorkshopDateFormSet,
     WorkshopForm,
+    _validate_image_upload,
 )
 from .models import (
     PastWorkshopAlbum,
@@ -592,11 +598,26 @@ def panel_album_edit_view(request, pk=None):
     )
 
     if request.method == "POST":
-        if form.is_valid() and formset.is_valid():
+        nuevas = request.FILES.getlist("nuevas")
+        errores = []
+        for archivo in nuevas:
+            try:
+                forms.ImageField().clean(archivo)
+                _validate_image_upload(archivo)
+            except ValidationError as error:
+                errores.append(f"{archivo.name}: {error.messages[0]}")
+        for error in errores:
+            messages.error(request, error)
+        if form.is_valid() and formset.is_valid() and not errores:
             saved = form.save()
             formset.instance = saved
             formset.save()
-            messages.success(request, "Álbum guardado correctamente.")
+            orden = max((foto.order for foto in saved.photos.all()), default=0)
+            for archivo in nuevas:
+                orden += 1
+                archivo.seek(0)
+                PastWorkshopPhoto.objects.create(album=saved, image=archivo, order=orden)
+            messages.success(request, "Galería guardada correctamente.")
             return redirect("landing:panel_album_list")
         messages.error(request, "Revisa los campos o imágenes seleccionadas.")
 
@@ -674,5 +695,84 @@ def panel_brand_view(request):
             "site": site,
             "form": form,
             "active_tab": "marca",
+        },
+    )
+
+
+@_staff_required
+@require_http_methods(["GET", "POST"])
+def panel_about_view(request):
+    site = SiteConfiguration.get_solo()
+    form = AboutForm(request.POST or None, request.FILES or None, instance=site)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Sección \"Sobre mí\" actualizada.")
+        return redirect("landing:panel_about")
+    return render(
+        request,
+        "panel/about_form.html",
+        {"site": site, "form": form, "active_tab": "sobre"},
+    )
+
+
+@_staff_required
+@require_http_methods(["GET", "POST"])
+def panel_users_view(request):
+    clave = PasswordChangeForm(request.user, request.POST or None)
+    if request.method == "POST" and clave.is_valid():
+        clave.save()
+        update_session_auth_hash(request, clave.user)
+        messages.success(request, "Tu contraseña se cambió correctamente.")
+        return redirect("landing:panel_users")
+    usuarios = get_user_model().objects.filter(is_staff=True).order_by("username")
+    return render(
+        request,
+        "panel/user_list.html",
+        {
+            "site": SiteConfiguration.get_solo(),
+            "clave": clave,
+            "usuarios": usuarios if request.user.is_superuser else [],
+            "active_tab": "usuarios",
+        },
+    )
+
+
+@_staff_required
+@require_http_methods(["GET", "POST"])
+def panel_user_edit_view(request, pk=None):
+    if not request.user.is_superuser:
+        messages.error(request, "No tienes permiso para administrar usuarios.")
+        return redirect("landing:panel_users")
+
+    usuarios = get_user_model().objects.filter(is_staff=True)
+    usuario = get_object_or_404(usuarios, pk=pk) if pk else None
+    if usuario and usuario.pk == request.user.pk:
+        return redirect("landing:panel_users")
+
+    datos = request.POST or None
+    clave = None
+    if usuario is None:
+        form = NuevoUsuarioForm(datos)
+    elif request.method == "POST" and "cambiar_clave" in request.POST:
+        form = EditarUsuarioForm(instance=usuario)
+        clave = SetPasswordForm(usuario, datos)
+    else:
+        form = EditarUsuarioForm(datos, instance=usuario)
+
+    enviado = clave or form
+    if request.method == "POST" and enviado.is_valid():
+        enviado.save()
+        messages.success(request, "Usuario guardado correctamente.")
+        return redirect("landing:panel_users")
+
+    return render(
+        request,
+        "panel/user_form.html",
+        {
+            "site": SiteConfiguration.get_solo(),
+            "form": form,
+            "clave": clave or (SetPasswordForm(usuario) if usuario else None),
+            "usuario": usuario,
+            "active_tab": "usuarios",
         },
     )

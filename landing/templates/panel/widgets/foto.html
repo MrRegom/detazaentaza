@@ -1,0 +1,16 @@
+<div class="foto" data-foto>
+  <div class="foto-vista{% if not widget.is_initial and not widget.base %} foto-vista--vacia{% endif %}">
+    <img alt="Vista previa" data-foto-img{% if widget.is_initial %} src="{{ widget.value.url }}"{% elif widget.base %} src="{{ widget.base }}"{% else %} hidden{% endif %}>
+    <span data-foto-vacia{% if widget.is_initial or widget.base %} hidden{% endif %}>Sin foto</span>
+  </div>
+  <div class="foto-acciones">
+    <label class="panel-btn panel-btn--ghost panel-btn--sm foto-boton">
+      {% if widget.is_initial or widget.base %}Cambiar foto{% else %}Elegir foto{% endif %}
+      <input type="{{ widget.type }}" name="{{ widget.name }}"{% include "django/forms/widgets/attrs.html" %}>
+    </label>
+    <span class="field-help" data-foto-estado aria-live="polite">{% if widget.is_initial %}Foto actual{% elif widget.base %}Foto original de la página{% endif %}</span>
+    {% if widget.is_initial and not widget.required %}
+      <label class="foto-quitar"><input type="checkbox" name="{{ widget.checkbox_name }}" id="{{ widget.checkbox_id }}"> Quitar esta foto</label>
+    {% endif %}
+  </div>
+</div>

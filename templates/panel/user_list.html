@@ -1,0 +1,51 @@
+{% extends "panel/base_panel.html" %}
+
+{% block title %}Usuarios | Panel{% endblock %}
+
+{% block panel_content %}
+<div class="panel-page-head">
+  <div>
+    <h1>Usuarios</h1>
+    <p>Cambia tu contraseña{% if user.is_superuser %} y decide quién puede entrar al panel{% endif %}.</p>
+  </div>
+  {% if user.is_superuser %}<a href="{% url 'landing:panel_user_new' %}" class="panel-btn panel-btn--primary">+ Nuevo usuario</a>{% endif %}
+</div>
+
+<div class="panel-form-layout">
+  {% if user.is_superuser %}
+  <section class="panel-section-card">
+    <h2>Quién puede entrar</h2>
+    <ul class="usuarios">
+      {% for u in usuarios %}
+        <li>
+          <span class="usuario-inicial" aria-hidden="true">{{ u.username|first|upper }}</span>
+          <span class="usuario-datos"><strong>{{ u.username }}</strong><small>{% if u.first_name %}{{ u.first_name }} · {% endif %}{% if u.is_superuser %}Administra usuarios{% else %}Edita contenido{% endif %}{% if not u.is_active %} · Sin acceso{% endif %}</small></span>
+          {% if u.pk == user.pk %}<span class="badge badge--open">Tú</span>{% else %}<a class="panel-btn panel-btn--ghost panel-btn--sm" href="{% url 'landing:panel_user_edit' u.pk %}">Editar</a>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <form method="post" class="panel-section-card" novalidate>
+    {% csrf_token %}
+    <h2>Mi contraseña</h2>
+    {{ clave.non_field_errors }}
+    <div class="form-grid form-grid--una">
+      {% for field in clave %}
+        {% if field.field.widget.input_type == "checkbox" %}
+          <div class="field field--check field--full">{{ field }}<label for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+        {% else %}
+          <div class="field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<div class="field-help">{{ field.help_text|safe }}</div>{% endif %}
+            {% if field.errors %}<p class="field-error">{{ field.errors.0 }}</p>{% endif %}
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+    <div class="panel-submit-bar"><button type="submit" class="panel-btn panel-btn--primary">Cambiar mi contraseña</button></div>
+  </form>
+</div>
+{% endblock %}

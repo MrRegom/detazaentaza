@@ -71,15 +71,8 @@
   </section>
 
   <section class="panel-section-card">
-    <h2>Fotografía cambiante del taller</h2>
-    <div class="upload-preview-layout">
-      <div class="upload-preview-box">
-        {% if workshop.cover_image %}
-          <img id="cover-preview-img" src="{{ workshop.cover_image.url }}" alt="Vista previa actual">
-        {% else %}
-          <img id="cover-preview-img" src="{% static workshop.placeholder_variant|default:'current'|placeholder_static %}" alt="Ilustración de respaldo">
-        {% endif %}
-      </div>
+    <h2>Foto del taller</h2>
+    <div>
       <div class="form-grid">
         <div class="field field--full">
           <label for="{{ form.cover_image.id_for_label }}">{{ form.cover_image.label }}</label>

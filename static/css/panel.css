@@ -573,3 +573,32 @@ body.panel-body {
     align-items: start;
   }
 }
+
+/* Selector de foto con vista previa */
+.foto { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.foto-vista { width: 160px; aspect-ratio: 1; flex: none; display: grid; place-items: center; overflow: hidden; border-radius: 14px; border: 1px solid var(--p-border); background: var(--p-beige); color: var(--p-cafe); font-size: 0.85rem; }
+.foto-vista img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.foto-vista img[hidden], .foto-vista span[hidden] { display: none; }
+.foto-acciones { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+.foto-boton, .subir { position: relative; cursor: pointer; }
+.foto-boton input, .subir input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.foto-boton:focus-within, .subir:focus-within { outline: 2px solid var(--p-coral); outline-offset: 2px; }
+.field .foto-quitar { display: flex; align-items: center; gap: 0.4rem; font-weight: 500; }
+.subir { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; padding: 1.6rem 1rem; border: 2px dashed var(--p-border); border-radius: 14px; background: var(--p-cream); text-align: center; }
+.subir span { color: var(--p-cafe); font-size: 0.85rem; }
+.mosaico { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.9rem; }
+.mosaico:empty { display: none; }
+.mosaico > img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; }
+.mosaico-foto { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.75rem; border: 1px solid var(--p-border); border-radius: 14px; background: var(--p-cream); }
+.mosaico-foto .foto, .mosaico-foto .foto-vista { width: 100%; }
+.mosaico-foto:has(input[name$="-DELETE"]:checked) { opacity: 0.45; }
+
+/* Usuarios */
+.usuarios { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.usuarios li { display: flex; align-items: center; gap: 0.75rem; }
+.usuario-inicial { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--p-beige); font-weight: 700; }
+.usuario-datos { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.usuario-datos small, .field-help ul { color: var(--p-cafe); }
+.field-help ul { margin: 0; padding-left: 1.1rem; }
+.form-grid.form-grid--una { grid-template-columns: 1fr; max-width: 460px; }
+

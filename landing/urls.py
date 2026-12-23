@@ -40,4 +40,8 @@ urlpatterns = [
         name="panel_testimonial_edit",
     ),
     path("panel/marca/", views.panel_brand_view, name="panel_brand"),
+    path("panel/sobre-mi/", views.panel_about_view, name="panel_about"),
+    path("panel/usuarios/", views.panel_users_view, name="panel_users"),
+    path("panel/usuarios/nuevo/", views.panel_user_edit_view, name="panel_user_new"),
+    path("panel/usuarios/<int:pk>/", views.panel_user_edit_view, name="panel_user_edit"),
 ]

@@ -221,3 +221,94 @@ class PanelTests(TestCase):
         )
         self.assertEqual(resp.status_code, 200)
         self.assertIn("cover_image", resp.context["form"].errors)
+
+    def test_saving_brand_keeps_photo_without_extension(self):
+        from landing.models import SiteConfiguration
+
+        SiteConfiguration.objects.filter(pk=1).update(hero_image="media/brand/foto_evzk26")
+        self.client.force_login(self.staff)
+        resp = self.client.post(
+            reverse("landing:panel_brand"),
+            {
+                "whatsapp_display": "+56 9 9523 4180",
+                "whatsapp_number": "56995234180",
+                "instagram_handle": "@detaza_entaza",
+                "email": "detazaentazacl@gmail.com",
+            },
+        )
+        self.assertRedirects(resp, reverse("landing:panel_brand"))
+        self.assertEqual(SiteConfiguration.get_solo().hero_image.name, "media/brand/foto_evzk26")
+
+    def test_about_section_is_editable(self):
+        self.client.force_login(self.staff)
+        resp = self.client.post(
+            reverse("landing:panel_about"),
+            {
+                "about_greeting": "¡Hey!",
+                "about_name": "Soy Nati.",
+                "about_role": "Frase nueva",
+                "about_text": "Primer párrafo.\n\nSegundo párrafo.",
+                "about_signature": "Nati",
+                "founder_image": _make_test_image("yo.png"),
+            },
+        )
+        self.assertRedirects(resp, reverse("landing:panel_about"))
+        html = self.client.get(reverse("landing:home")).content.decode()
+        self.assertIn("Soy Nati.", html)
+        self.assertIn("<p>Segundo párrafo.</p>", html)
+        self.assertNotIn("detrás de cada taza", html.lower())
+
+    def test_panel_has_no_admin_link(self):
+        self.client.force_login(self.staff)
+        resp = self.client.get(reverse("landing:panel_dashboard"))
+        self.assertNotContains(resp, "Admin completo")
+
+    def test_album_accepts_several_photos(self):
+        self.client.force_login(self.staff)
+        album = PastWorkshopAlbum.objects.get()
+        antes = album.photos.count()
+        datos = {
+            "title": album.title,
+            "tape_tone": album.tape_tone,
+            "order": album.order,
+            "is_published": "on",
+            "photos-TOTAL_FORMS": "0",
+            "photos-INITIAL_FORMS": "0",
+            "nuevas": [_make_test_image("a.png"), _make_test_image("b.png")],
+        }
+        resp = self.client.post(reverse("landing:panel_album_edit", args=[album.pk]), datos)
+        self.assertRedirects(resp, reverse("landing:panel_album_list"))
+        self.assertEqual(album.photos.count(), antes + 2)
+
+    def test_only_administrators_manage_users(self):
+        self.client.force_login(self.staff)
+        self.assertRedirects(
+            self.client.get(reverse("landing:panel_user_new")), reverse("landing:panel_users")
+        )
+        self.staff.is_superuser = True
+        self.staff.save()
+        resp = self.client.post(
+            reverse("landing:panel_user_new"),
+            {"username": "ayudante", "password1": "Clave-Larga-2027", "password2": "Clave-Larga-2027"},
+        )
+        self.assertRedirects(resp, reverse("landing:panel_users"))
+        nuevo = get_user_model().objects.get(username="ayudante")
+        self.assertTrue(nuevo.is_staff)
+        self.assertFalse(nuevo.is_superuser)
+        self.assertEqual(self.client.get(reverse("landing:panel_user_edit", args=[nuevo.pk])).status_code, 200)
+
+    def test_user_can_change_own_password(self):
+        self.client.force_login(self.staff)
+        resp = self.client.post(
+            reverse("landing:panel_users"),
+            {
+                "old_password": "SafePassword123!",
+                "new_password1": "Otra-Clave-2027",
+                "new_password2": "Otra-Clave-2027",
+            },
+        )
+        self.assertRedirects(resp, reverse("landing:panel_users"))
+        self.staff.refresh_from_db()
+        self.assertTrue(self.staff.check_password("Otra-Clave-2027"))
+        self.assertEqual(self.client.get(reverse("landing:panel_users")).status_code, 200)
+
