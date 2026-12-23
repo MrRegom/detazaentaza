@@ -15,6 +15,7 @@ from django.views.decorators.http import require_http_methods
 
 from .forms import (
     AboutForm,
+    MensajesForm,
     EditarUsuarioForm,
     NuevoUsuarioForm,
     PastWorkshopAlbumForm,
@@ -217,6 +218,14 @@ INCLUYE = [
     "Degustación de tecitos",
     "Sorteo de marcas colaboradoras",
 ]
+
+MENSAJE_DE_EXPERIENCIA = {
+    "club-journal": "wa_club",
+    "degustaciones": "wa_degustaciones",
+    "journaling-scrapbook": "wa_journaling_scrapbook",
+    "celebraciones-privadas": "wa_celebraciones_privadas",
+    "experiencias-corporativas": "wa_experiencias_corporativas",
+}
 
 FULL_EXPERIENCE_ITEMS = [
     "Concepto y planificación de la experiencia",
@@ -434,19 +443,23 @@ def landing_view(request):
                     }
                 )
 
+    experiencias = [
+        {**e, "wa_message": getattr(site, MENSAJE_DE_EXPERIENCIA[e["slug"]])}
+        if e["slug"] in MENSAJE_DE_EXPERIENCIA
+        else e
+        for e in EXPERIENCES
+    ]
+
     context = {
         "site": site,
         "workshops": workshops,
-        "experiences": [e for e in EXPERIENCES if e["slug"] != "club-journal"],
-        "club": next(e for e in EXPERIENCES if e["slug"] == "club-journal"),
+        "experiences": [e for e in experiencias if e["slug"] != "club-journal"],
+        "club": next(e for e in experiencias if e["slug"] == "club-journal"),
         "full_experience_items": FULL_EXPERIENCE_ITEMS,
         "booking_steps": BOOKING_STEPS,
         "albums": _galeria_general(album_payload),
         "testimonials": testimonials,
-        "general_wa_msg": (
-            "Hola Natali! Vengo desde la página web de De Taza en Taza y me gustaría "
-            "consultar fechas o cotizar una experiencia."
-        ),
+        "general_wa_msg": site.wa_general,
     }
     return render(request, "landing/index.html", context)
 
@@ -775,4 +788,20 @@ def panel_user_edit_view(request, pk=None):
             "usuario": usuario,
             "active_tab": "usuarios",
         },
+    )
+
+
+@_staff_required
+@require_http_methods(["GET", "POST"])
+def panel_messages_view(request):
+    site = SiteConfiguration.get_solo()
+    form = MensajesForm(request.POST or None, instance=site)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Mensajes de WhatsApp actualizados.")
+        return redirect("landing:panel_messages")
+    return render(
+        request,
+        "panel/messages_form.html",
+        {"site": site, "form": form, "active_tab": "mensajes"},
     )

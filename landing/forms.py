@@ -239,3 +239,23 @@ class EditarUsuarioForm(forms.ModelForm):
             "is_superuser": PERMISO_USUARIOS,
         }
         help_texts = {"is_active": "", "is_superuser": ""}
+
+
+class MensajesForm(forms.ModelForm):
+    class Meta:
+        model = SiteConfiguration
+        fields = [
+            "wa_general",
+            "wa_club",
+            "wa_degustaciones",
+            "wa_journaling_scrapbook",
+            "wa_celebraciones_privadas",
+            "wa_experiencias_corporativas",
+            "wa_integral",
+            "wa_proximos",
+            "wa_reserva",
+            "wa_espera",
+            "wa_aviso",
+            "wa_arma",
+        ]
+        widgets = {campo: forms.Textarea(attrs={"rows": 3}) for campo in fields}

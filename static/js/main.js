@@ -209,8 +209,10 @@
     var caja = arma.querySelector(".mensaje");
     var escribe = function () {
       var elegido = function (g) { return arma.querySelector('[data-grupo="' + g + '"] [aria-pressed="true"]').dataset.valor; };
-      var texto = "Hola Natali! Quiero cotizar " + elegido("ocasion") + " con " + elegido("actividad") +
-        ", para " + personas + (personas === 1 ? " persona." : " personas.");
+      var texto = arma.dataset.plantilla
+        .split("{ocasion}").join(elegido("ocasion"))
+        .split("{actividad}").join(elegido("actividad"))
+        .split("{personas}").join(personas + (personas === 1 ? " persona" : " personas"));
       salida.textContent = personas;
       caja.querySelector("p").textContent = texto;
       caja.querySelector("a").href = "https://wa.me/" + arma.dataset.telefono.replace(/\D/g, "") + "?text=" + encodeURIComponent(texto);

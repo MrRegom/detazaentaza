@@ -139,7 +139,7 @@
           <h3>Estamos preparando las próximas fechas</h3>
           <p>Escríbenos por WhatsApp para enterarte antes de que se abran nuevos cupos.</p>
           <a
-            href="{% wa_url site.whatsapp_number 'Hola Natali! Quiero saber cuándo se abren los próximos talleres.' %}"
+            href="{% wa_url site.whatsapp_number site.wa_proximos %}"
             target="_blank"
             rel="noopener noreferrer"
             class="btn btn--primary"
@@ -191,7 +191,7 @@
       <p class="antetitulo">Servicio integral</p>
       <h2>Tú imaginas la ocasión, <em>nosotras creamos la experiencia.</em></h2>
       <p>Podemos encargarnos de la planificación, temática, ambientación, montaje de mesas, materiales, kits personalizados y facilitación del taller. También puedes contratar solo la actividad que necesitas.</p>
-      <div class="acciones"><a class="boton boton--claro" href="{% wa_url site.whatsapp_number 'Hola Natali! Quiero que diseñemos una experiencia completa.' %}" target="_blank" rel="noopener noreferrer">Diseñemos tu experiencia</a></div>
+      <div class="acciones"><a class="boton boton--claro" href="{% wa_url site.whatsapp_number site.wa_integral %}" target="_blank" rel="noopener noreferrer">Diseñemos tu experiencia</a></div>
     </div>
     <ul aria-label="Componentes del servicio integral">
       {% for label in full_experience_items %}<li>{{ label }}</li>{% endfor %}
@@ -246,6 +246,7 @@
     <div class="container">
       <div class="section-head section-head--split">
         <h2>Lo que dicen después de la pausa</h2>
+        <p class="section-lead">Cada experiencia deja algo especial. Estas son algunas palabras de quienes han compartido una pausa creativa junto a nosotras.</p>
       </div>
 
       {% if testimonials %}
@@ -305,7 +306,7 @@
     </div>
   </section>
 
-  <section class="arma" id="arma" data-arma data-telefono="{{ site.whatsapp_number }}">
+  <section class="arma" id="arma" data-arma data-telefono="{{ site.whatsapp_number }}" data-plantilla="{{ site.wa_arma }}">
     <div>
       <h2>Arma tu <em>encuentro</em></h2>
       <fieldset><legend>¿Qué celebramos?</legend>

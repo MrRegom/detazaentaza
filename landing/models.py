@@ -96,6 +96,90 @@ class SiteConfiguration(models.Model):
         default='Natali Carcey',
         db_default='Natali Carcey',
     )
+    wa_general = models.CharField(
+        'Botones "Cotiza"',
+        max_length=300,
+        help_text='Cotiza tu encuentro, Reserva tu lugar, contacto y el botón flotante.',
+        default='Hola Natali! Vengo desde la página web de De Taza en Taza y me gustaría consultar fechas o cotizar una experiencia.',
+        db_default='Hola Natali! Vengo desde la página web de De Taza en Taza y me gustaría consultar fechas o cotizar una experiencia.',
+    )
+    wa_club = models.CharField(
+        'Club Journal',
+        max_length=300,
+        help_text='Botón "Consultar próximas fechas" del Club Journal.',
+        default='Hola Natali! Me gustaría conocer las próximas fechas del Club Journal de Tecitos y consultar por mi lugar.',
+        db_default='Hola Natali! Me gustaría conocer las próximas fechas del Club Journal de Tecitos y consultar por mi lugar.',
+    )
+    wa_degustaciones = models.CharField(
+        'Experiencias de té & Degustaciones',
+        max_length=300,
+        help_text='Enlace "Consultar esta experiencia" de Experiencias de té & Degustaciones.',
+        default='Hola Natali! Quiero consultar por las Experiencias de té y Degustaciones.',
+        db_default='Hola Natali! Quiero consultar por las Experiencias de té y Degustaciones.',
+    )
+    wa_journaling_scrapbook = models.CharField(
+        'Journaling creativo & Scrapbook',
+        max_length=300,
+        help_text='Enlace "Cotizar taller" de Journaling creativo & Scrapbook.',
+        default='Hola Natali! Me interesa cotizar un taller de Journaling creativo y Scrapbook.',
+        db_default='Hola Natali! Me interesa cotizar un taller de Journaling creativo y Scrapbook.',
+    )
+    wa_celebraciones_privadas = models.CharField(
+        'Celebraciones privadas',
+        max_length=300,
+        help_text='Enlace "Cotizar mi celebración" de Celebraciones privadas.',
+        default='Hola Natali! Estoy organizando una celebración privada y me gustaría cotizar una experiencia De Taza en Taza.',
+        db_default='Hola Natali! Estoy organizando una celebración privada y me gustaría cotizar una experiencia De Taza en Taza.',
+    )
+    wa_experiencias_corporativas = models.CharField(
+        'Experiencias corporativas',
+        max_length=300,
+        help_text='Enlace "Pedir propuesta" de Experiencias corporativas.',
+        default='Hola Natali! Quisiera solicitar una propuesta de pausa creativa para mi equipo de trabajo.',
+        db_default='Hola Natali! Quisiera solicitar una propuesta de pausa creativa para mi equipo de trabajo.',
+    )
+    wa_integral = models.CharField(
+        'Servicio integral',
+        max_length=300,
+        help_text='Botón "Diseñemos tu experiencia".',
+        default='Hola Natali! Quiero que diseñemos una experiencia completa.',
+        db_default='Hola Natali! Quiero que diseñemos una experiencia completa.',
+    )
+    wa_proximos = models.CharField(
+        'Sin fechas publicadas',
+        max_length=300,
+        help_text='Cuando no hay talleres o un taller no tiene fechas.',
+        default='Hola Natali! Quiero consultar próximas fechas disponibles en De Taza en Taza.',
+        db_default='Hola Natali! Quiero consultar próximas fechas disponibles en De Taza en Taza.',
+    )
+    wa_reserva = models.CharField(
+        'Reservar una fecha',
+        max_length=300,
+        help_text='Fecha con cupos. Las palabras {taller}, {fecha} y {horario} se reemplazan solas.',
+        default="Hola Natali! Me interesa reservar un lugar en '{taller}' para la fecha {fecha} {horario}.",
+        db_default="Hola Natali! Me interesa reservar un lugar en '{taller}' para la fecha {fecha} {horario}.",
+    )
+    wa_espera = models.CharField(
+        'Lista de espera',
+        max_length=300,
+        help_text='Fecha completa. Usa {taller} y {fecha}.',
+        default="Hola Natali! Me gustaría anotarme en la lista de espera para '{taller}' ({fecha}).",
+        db_default="Hola Natali! Me gustaría anotarme en la lista de espera para '{taller}' ({fecha}).",
+    )
+    wa_aviso = models.CharField(
+        'Fecha por confirmar',
+        max_length=300,
+        help_text='Fecha sin confirmar. Usa {taller} y {fecha}.',
+        default="Hola Natali! Quiero consultar por próximas fechas de '{taller}' ({fecha}).",
+        db_default="Hola Natali! Quiero consultar por próximas fechas de '{taller}' ({fecha}).",
+    )
+    wa_arma = models.CharField(
+        'Arma tu encuentro',
+        max_length=300,
+        help_text='Usa {ocasion}, {actividad} y {personas}.',
+        default='Hola Natali! Quiero cotizar {ocasion} con {actividad}, para {personas}.',
+        db_default='Hola Natali! Quiero cotizar {ocasion} con {actividad}, para {personas}.',
+    )
     updated_at = models.DateTimeField("Ultima actualizacion", auto_now=True)
 
     class Meta:
@@ -310,21 +394,21 @@ class WorkshopDate(models.Model):
     def built_whatsapp_message(self) -> str:
         if self.whatsapp_message.strip():
             return self.whatsapp_message.strip()
+        config = SiteConfiguration.objects.filter(pk=1).first() or SiteConfiguration()
         if self.availability in (self.Availability.FULL, self.Availability.WAITLIST):
-            return (
-                f"Hola Natali! Me gustaría anotarme en la lista de espera para "
-                f"'{self.workshop.title}' ({self.display_date})."
-            )
-        if self.availability == self.Availability.NOTIFY:
-            return (
-                f"Hola Natali! Quiero consultar por próximas fechas de "
-                f"'{self.workshop.title}' ({self.display_date})."
-            )
-        return (
-            f"Hola Natali! Me interesa reservar un lugar en '{self.workshop.title}' "
-            f"para la fecha {self.display_date}"
-            + (f" ({self.subtitle})." if self.subtitle else ".")
-        )
+            texto = config.wa_espera
+        elif self.availability == self.Availability.NOTIFY:
+            texto = config.wa_aviso
+        else:
+            texto = config.wa_reserva
+        horario = f"({self.subtitle})" if self.subtitle else ""
+        for clave, valor in (
+            ("{taller}", self.workshop.title),
+            ("{fecha}", self.display_date),
+            ("{horario}", horario),
+        ):
+            texto = texto.replace(clave, valor)
+        return texto.replace(" .", ".").strip()
 
 
 class PastWorkshopAlbum(models.Model):

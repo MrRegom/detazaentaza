@@ -312,3 +312,17 @@ class PanelTests(TestCase):
         self.assertTrue(self.staff.check_password("Otra-Clave-2027"))
         self.assertEqual(self.client.get(reverse("landing:panel_users")).status_code, 200)
 
+    def test_whatsapp_messages_are_editable(self):
+        from landing.forms import MensajesForm
+        from landing.models import SiteConfiguration
+
+        self.client.force_login(self.staff)
+        datos = {campo: getattr(SiteConfiguration.get_solo(), campo) for campo in MensajesForm.Meta.fields}
+        datos["wa_general"] = "Saludo nuevo"
+        datos["wa_club"] = "Club nuevo"
+        datos["wa_aviso"] = "Avisame de {taller}: {fecha}"
+        resp = self.client.post(reverse("landing:panel_messages"), datos)
+        self.assertRedirects(resp, reverse("landing:panel_messages"))
+        html = self.client.get(reverse("landing:home")).content.decode()
+        for esperado in ("text=Saludo%20nuevo", "text=Club%20nuevo", "text=Avisame%20de%20Club%20Journal"):
+            self.assertIn(esperado, html)

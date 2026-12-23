@@ -1,0 +1,32 @@
+{% extends "panel/base_panel.html" %}
+
+{% block title %}Mensajes de WhatsApp | Panel{% endblock %}
+
+{% block panel_content %}
+<div class="panel-page-head">
+  <div>
+    <h1>Mensajes de WhatsApp</h1>
+    <p>El texto que aparece ya escrito cuando alguien te contacta desde la página.</p>
+  </div>
+</div>
+
+<form method="post" class="panel-form-layout" novalidate>
+  {% csrf_token %}
+  <section class="panel-section-card">
+    <div class="form-grid">
+      {% for field in form %}
+        <div class="field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          <span class="field-help">{{ field.help_text }}</span>
+          {{ field }}
+          {% if field.errors %}<p class="field-error">{{ field.errors.0 }}</p>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+  <div class="panel-submit-bar">
+    <button type="submit" class="panel-btn panel-btn--primary">Guardar mensajes</button>
+  </div>
+</form>
+<p class="field-help">Cada fecha de un taller también puede tener su propio mensaje: se edita dentro del taller, en Agenda.</p>
+{% endblock %}
