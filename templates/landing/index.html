@@ -245,22 +245,34 @@
   <section class="section" id="ustedes">
     <div class="container">
       <div class="section-head section-head--split">
-        <h2>Lo que dicen después de la pausa</h2>
-        <p class="section-lead">Cada experiencia deja algo especial. Estas son algunas palabras de quienes han compartido una pausa creativa junto a nosotras.</p>
+        <h2>{{ site.testimonials_title }}</h2>
+        {% if site.testimonials_intro %}<p class="section-lead">{{ site.testimonials_intro }}</p>{% endif %}
       </div>
 
       {% if testimonials %}
-        <div class="testimonials-grid">
-          {% for item in testimonials %}
-            <blockquote class="quote-card">
-              <span class="quote-mark" aria-hidden="true">“</span>
-              <p>{{ item.quote }}</p>
-              <footer>
-                {% if item.author_name %}<strong>{{ item.author_name }}</strong>{% endif %}
-                {% if item.context_label %}<span>{{ item.context_label }}</span>{% endif %}
-              </footer>
-            </blockquote>
-          {% endfor %}
+        <div class="carrusel" data-carrusel aria-roledescription="carrusel" aria-label="Reseñas">
+          <span class="carrusel-comilla" aria-hidden="true">“</span>
+          <div class="carrusel-pista">
+            {% for item in testimonials %}
+              <blockquote class="quote-card">
+                <p>{{ item.quote }}</p>
+                <footer>
+                  {% if item.author_name %}<strong>{{ item.author_name }}</strong>{% endif %}
+                  {% if item.context_label %}<span>{{ item.context_label }}</span>{% endif %}
+                </footer>
+              </blockquote>
+            {% endfor %}
+          </div>
+          {% if testimonials|length > 1 %}
+            <div class="carrusel-mandos" hidden>
+              <button type="button" class="carrusel-flecha" data-mover-a="-1" aria-label="Reseña anterior">‹</button>
+              <div class="carrusel-puntos">
+                {% for item in testimonials %}<button type="button" data-ver="{{ forloop.counter0 }}" aria-label="Ver reseña {{ forloop.counter }}"><i></i></button>{% endfor %}
+              </div>
+              <button type="button" class="carrusel-flecha" data-mover-a="1" aria-label="Reseña siguiente">›</button>
+              <button type="button" class="carrusel-pausa" data-pausa aria-pressed="false">Pausar</button>
+            </div>
+          {% endif %}
         </div>
       {% else %}
         <div class="community-invite-card">

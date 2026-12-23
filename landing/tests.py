@@ -326,3 +326,14 @@ class PanelTests(TestCase):
         html = self.client.get(reverse("landing:home")).content.decode()
         for esperado in ("text=Saludo%20nuevo", "text=Club%20nuevo", "text=Avisame%20de%20Club%20Journal"):
             self.assertIn(esperado, html)
+
+    def test_testimonial_heading_is_editable(self):
+        self.client.force_login(self.staff)
+        resp = self.client.post(
+            reverse("landing:panel_testimonial_list"),
+            {"testimonials_title": "Voces de la mesa", "testimonials_intro": "Bajada propia"},
+        )
+        self.assertRedirects(resp, reverse("landing:panel_testimonial_list"))
+        html = self.client.get(reverse("landing:home")).content.decode()
+        self.assertIn("Voces de la mesa", html)
+        self.assertIn("Bajada propia", html)

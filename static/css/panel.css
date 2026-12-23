@@ -601,4 +601,4 @@ body.panel-body {
 .usuario-datos small, .field-help ul { color: var(--p-cafe); }
 .field-help ul { margin: 0; padding-left: 1.1rem; }
 .form-grid.form-grid--una { grid-template-columns: 1fr; max-width: 460px; }
-
+.panel-bloque { margin-bottom: 1.2rem; }

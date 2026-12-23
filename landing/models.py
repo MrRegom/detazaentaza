@@ -180,6 +180,19 @@ class SiteConfiguration(models.Model):
         default='Hola Natali! Quiero cotizar {ocasion} con {actividad}, para {personas}.',
         db_default='Hola Natali! Quiero cotizar {ocasion} con {actividad}, para {personas}.',
     )
+    testimonials_title = models.CharField(
+        "Título de la sección",
+        max_length=80,
+        default='Lo que dicen después de la pausa',
+        db_default='Lo que dicen después de la pausa',
+    )
+    testimonials_intro = models.CharField(
+        "Bajada (opcional)",
+        max_length=300,
+        blank=True,
+        default='Cada experiencia deja algo especial. Estas son algunas palabras de quienes han compartido una pausa creativa junto a nosotras.',
+        db_default='Cada experiencia deja algo especial. Estas son algunas palabras de quienes han compartido una pausa creativa junto a nosotras.',
+    )
     updated_at = models.DateTimeField("Ultima actualizacion", auto_now=True)
 
     class Meta:

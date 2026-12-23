@@ -451,3 +451,85 @@
   window.addEventListener("resize", pide);
   pinta();
 })();
+
+/* Carrusel de reseñas: la barra del punto activo marca el tiempo; al pausarla se pausa todo. */
+(function () {
+  "use strict";
+  var caja = document.querySelector("[data-carrusel]");
+  if (!caja) { return; }
+  var slides = Array.prototype.slice.call(caja.querySelectorAll(".quote-card"));
+  var mandos = caja.querySelector(".carrusel-mandos");
+  if (slides.length < 2 || !mandos) { return; }
+  var puntos = caja.querySelectorAll("[data-ver]");
+  var pausa = caja.querySelector("[data-pausa]");
+  var actual = 0;
+  var motivos = { fuera: true };
+
+  slides.forEach(function (slide) {
+    var p = slide.querySelector("p");
+    var palabras = p.textContent.trim().split(/\s+/);
+    p.textContent = "";
+    palabras.forEach(function (palabra, i) {
+      var s = document.createElement("span");
+      s.className = "p";
+      s.style.setProperty("--i", Math.min(i, 40));
+      s.textContent = palabra;
+      p.appendChild(s);
+      p.appendChild(document.createTextNode(" "));
+    });
+  });
+
+  var muestra = function (n) {
+    actual = (n + slides.length) % slides.length;
+    slides.forEach(function (s, i) { s.toggleAttribute("data-activa", i === actual); });
+    puntos.forEach(function (b, i) {
+      if (i === actual) { b.setAttribute("aria-current", "true"); } else { b.removeAttribute("aria-current"); }
+    });
+  };
+  var quieto = function (motivo, si) {
+    motivos[motivo] = si;
+    caja.toggleAttribute("data-quieto", Object.keys(motivos).some(function (k) { return motivos[k]; }));
+  };
+
+  caja.classList.add("js-carrusel");
+  mandos.hidden = false;
+  muestra(0);
+  quieto("fuera", true);
+  void caja.offsetWidth;
+  caja.classList.add("listo");
+
+  mandos.addEventListener("click", function (e) {
+    var boton = e.target.closest("button");
+    if (!boton) { return; }
+    if (boton.dataset.moverA) { muestra(actual + Number(boton.dataset.moverA)); }
+    else if (boton.dataset.ver) { muestra(Number(boton.dataset.ver)); }
+    else {
+      var si = boton.getAttribute("aria-pressed") !== "true";
+      boton.setAttribute("aria-pressed", String(si));
+      boton.textContent = si ? "Seguir" : "Pausar";
+      quieto("boton", si);
+    }
+  });
+  caja.addEventListener("animationend", function (e) {
+    if (e.animationName === "llena") { muestra(actual + 1); }
+  });
+  caja.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") { quieto("raton", true); } });
+  caja.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") { quieto("raton", false); } });
+  caja.addEventListener("focusin", function (e) { if (e.target.matches(":focus-visible")) { quieto("foco", true); } });
+  caja.addEventListener("focusout", function () { quieto("foco", false); });
+
+  var x = null;
+  caja.addEventListener("touchstart", function (e) { x = e.touches[0].clientX; }, { passive: true });
+  caja.addEventListener("touchend", function (e) {
+    if (x === null) { return; }
+    var d = e.changedTouches[0].clientX - x;
+    if (Math.abs(d) > 45) { muestra(actual + (d < 0 ? 1 : -1)); }
+    x = null;
+  });
+
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(function (es) { quieto("fuera", !es[0].isIntersecting); }, { threshold: 0.4 }).observe(caja);
+  } else {
+    quieto("fuera", false);
+  }
+})();

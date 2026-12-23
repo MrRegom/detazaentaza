@@ -259,3 +259,10 @@ class MensajesForm(forms.ModelForm):
             "wa_arma",
         ]
         widgets = {campo: forms.Textarea(attrs={"rows": 3}) for campo in fields}
+
+
+class SeccionTestimoniosForm(forms.ModelForm):
+    class Meta:
+        model = SiteConfiguration
+        fields = ["testimonials_title", "testimonials_intro"]
+        widgets = {"testimonials_intro": forms.Textarea(attrs={"rows": 3})}

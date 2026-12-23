@@ -259,11 +259,38 @@ section[id] { scroll-margin-top: 0; }
 .album figcaption span { font-size: 13.5px; }
 
 /* ---------- Ustedes ---------- */
-.testimonials-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 40px; }
-.quote-card { padding-top: 26px; border-top: 1px solid var(--oro); }
-.quote-card p { font: italic 500 1.4rem/1.45 "Fraunces", serif; }
-.quote-card footer { display: flex; flex-direction: column; margin-top: 18px; font-size: 14px; }
-.quote-mark { display: none; }
+.carrusel { position: relative; max-width: 900px; margin-inline: auto; padding: clamp(48px, 8vw, 72px) clamp(20px, 6vw, 72px) clamp(28px, 4vw, 40px); background: #fffaf4; border-radius: 28px; box-shadow: 0 40px 60px -48px rgb(44 27 23 / 0.55); text-align: center; overflow: hidden; }
+.carrusel::before, .carrusel::after { content: ""; position: absolute; border-radius: 50%; border: 2px solid rgb(197 167 123 / 0.35); pointer-events: none; }
+.carrusel::before { width: 220px; height: 220px; right: -90px; top: -90px; }
+.carrusel::after { width: 150px; height: 150px; left: -60px; bottom: -60px; border-color: rgb(251 146 131 / 0.3); }
+.carrusel-comilla { display: block; height: 0.55em; font: 500 7rem/1 "Fraunces", serif; color: var(--coral); }
+.carrusel-pista { display: grid; gap: 40px; margin-top: 16px; }
+.quote-card { margin: 0; }
+.quote-card p { font: italic 500 clamp(1.25rem, 3.4vw, 1.85rem)/1.5 "Fraunces", serif; text-wrap: balance; }
+.quote-card footer { display: flex; flex-direction: column; align-items: center; margin-top: 22px; font-size: 14px; }
+.quote-card footer strong::before { content: "✿ "; color: var(--coral); }
+.js-carrusel:not(.listo) * { transition: none !important; }
+.js-carrusel .carrusel-pista { touch-action: pan-y; }
+.js-carrusel .quote-card { grid-area: 1 / 1; align-self: center; visibility: hidden; opacity: 0; transition: opacity 0.4s, visibility 0s 0.4s; }
+.js-carrusel .quote-card[data-activa] { visibility: visible; opacity: 1; transition: opacity 0.4s 0.15s; }
+.motion .js-carrusel .quote-card span.p, .motion .js-carrusel .quote-card footer { opacity: 0; transform: translateY(12px); transition: opacity 0.5s, transform 0.6s var(--salida); }
+.motion .js-carrusel .quote-card span.p { display: inline-block; }
+.motion .js-carrusel .quote-card[data-activa] span.p { opacity: 1; transform: none; transition-delay: calc(0.2s + var(--i) * 28ms); }
+.motion .js-carrusel .quote-card[data-activa] footer { opacity: 1; transform: none; transition-delay: 0.8s; }
+.carrusel-mandos { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; margin-top: 30px; }
+.carrusel-mandos[hidden] { display: none; }
+.carrusel-flecha { width: 46px; height: 46px; border: 1px solid var(--oro); border-radius: 50%; background: none; color: var(--tinta); font-size: 24px; line-height: 1; cursor: pointer; transition: background 0.3s, color 0.3s; }
+.carrusel-flecha:hover { background: var(--coral); color: var(--tinta); }
+.carrusel-puntos { display: flex; }
+.carrusel-puntos button { display: grid; place-items: center; min-width: 26px; height: 44px; padding: 0 4px; border: 0; background: none; cursor: pointer; }
+.carrusel-puntos i { display: block; width: 8px; height: 8px; border-radius: 8px; background: var(--rubor); overflow: hidden; transition: width 0.4s var(--salida); }
+.carrusel-puntos button[aria-current] i { width: 36px; }
+.carrusel-puntos button[aria-current] i::after { content: ""; display: block; height: 100%; background: var(--coral); }
+.motion .carrusel-puntos button[aria-current] i::after { animation: llena 7s linear forwards; }
+.carrusel[data-quieto] .carrusel-puntos i::after { animation-play-state: paused; }
+.carrusel-pausa { flex-basis: 100%; min-height: 36px; border: 0; background: none; color: inherit; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
+html:not(.motion) .carrusel-pausa { display: none; }
+@keyframes llena { from { transform: scaleX(0); transform-origin: left; } to { transform: scaleX(1); transform-origin: left; } }
 .community-invite-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 28px; padding: 36px 0; border-block: 1px solid var(--oro); }
 .community-invite-copy { max-width: 56ch; }
 .community-invite-copy h3 { font-size: 1.7rem; line-height: 1.25; margin-bottom: 10px; }

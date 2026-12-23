@@ -16,6 +16,7 @@ from django.views.decorators.http import require_http_methods
 from .forms import (
     AboutForm,
     MensajesForm,
+    SeccionTestimoniosForm,
     EditarUsuarioForm,
     NuevoUsuarioForm,
     PastWorkshopAlbumForm,
@@ -650,12 +651,19 @@ def panel_album_edit_view(request, pk=None):
 
 @_staff_required
 def panel_testimonial_list_view(request):
+    site = SiteConfiguration.get_solo()
+    seccion = SeccionTestimoniosForm(request.POST or None, instance=site)
+    if request.method == "POST" and seccion.is_valid():
+        seccion.save()
+        messages.success(request, "Título y bajada actualizados.")
+        return redirect("landing:panel_testimonial_list")
     testimonials = Testimonial.objects.order_by("order", "-created_at")
     return render(
         request,
         "panel/testimonial_list.html",
         {
-            "site": SiteConfiguration.get_solo(),
+            "site": site,
+            "seccion": seccion,
             "testimonials": testimonials,
             "active_tab": "testimonios",
         },

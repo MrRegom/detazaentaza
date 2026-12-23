@@ -11,6 +11,19 @@
   <a href="{% url 'landing:panel_testimonial_new' %}" class="panel-btn panel-btn--primary">+ Agregar mensaje</a>
 </div>
 
+<form method="post" class="panel-section-card panel-bloque" novalidate>
+  {% csrf_token %}
+  <h2>Encabezado en la página</h2>
+  {% for field in seccion %}
+    <div class="field">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% if field.errors %}<p class="field-error">{{ field.errors.0 }}</p>{% endif %}
+    </div>
+  {% endfor %}
+  <div class="panel-submit-bar"><button type="submit" class="panel-btn panel-btn--primary">Guardar encabezado</button></div>
+</form>
+
 {% if testimonials %}
   <div class="panel-card-grid">
     {% for item in testimonials %}
