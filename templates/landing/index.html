@@ -58,11 +58,11 @@
             <figcaption><h2>Pequeños rituales, <em>grandes momentos.</em></h2><p>Té · Creatividad · Autocuidado</p></figcaption>
           </figure>
           <figure class="capa">
-            <img src="{% static 'img/real/portada-mesa.jpg' %}" alt="Mesa preparada con mantel vichy, bolsas de regalo y materiales" loading="lazy">
+            <img src="{% if site.photo_cover_2 %}{{ site.photo_cover_2.url }}{% else %}{% static 'img/real/portada-mesa.jpg' %}{% endif %}" alt="Mesa preparada con mantel vichy, bolsas de regalo y materiales" loading="lazy">
             <figcaption><h2>La mesa <em>ya está puesta.</em></h2><p>Materiales y detalles preparados para cada sesión.</p></figcaption>
           </figure>
           <figure class="capa">
-            <img class="foco-bajo" src="{% static 'img/real/portada-grupo.jpg' %}" alt="Participantes mostrando sus journals terminados en una mesa larga" loading="lazy">
+            <img{% if not site.photo_cover_3 %} class="foco-bajo"{% endif %} src="{% if site.photo_cover_3 %}{{ site.photo_cover_3.url }}{% else %}{% static 'img/real/portada-grupo.jpg' %}{% endif %}" alt="Participantes mostrando sus journals terminados en una mesa larga" loading="lazy">
             <figcaption><h2>Solo trae ganas <em>de una pausa.</em></h2><p>Sin experiencia previa.</p><a class="boton boton--claro" href="{{ cotiza }}" target="_blank" rel="noopener noreferrer">Reserva tu lugar</a></figcaption>
           </figure>
         </div>
@@ -78,17 +78,17 @@
     <p class="section-lead">Desde encuentros en torno al té hasta celebraciones diseñadas a tu medida. Cada propuesta nace de una idea y toma forma cuidando cada detalle.</p>
     <div class="abanico">
       <a href="#club">
-        <img src="{% static 'img/real/exp-club.jpg' %}" alt="" loading="lazy">
+        <img src="{% if site.photo_card_club %}{{ site.photo_card_club.url }}{% else %}{% static 'img/real/exp-club.jpg' %}{% endif %}" alt="" loading="lazy">
         <h3>Club Journal de Tecitos</h3>
         <p>Un espacio para disfrutar del té, explorar el journaling creativo y compartir con una comunidad que disfruta los pequeños rituales.</p>
       </a>
       <a href="#experiencias">
-        <img src="{% static 'img/real/exp-celebraciones.jpg' %}" alt="" loading="lazy">
+        <img src="{% if site.photo_card_parties %}{{ site.photo_card_parties.url }}{% else %}{% static 'img/real/exp-celebraciones.jpg' %}{% endif %}" alt="" loading="lazy">
         <h3>Celebraciones privadas</h3>
         <p>Cumpleaños, despedidas, reuniones y ocasiones especiales convertidas en experiencias creativas y memorables.</p>
       </a>
       <a href="#experiencias">
-        <img src="{% static 'img/real/exp-equipos.jpg' %}" alt="" loading="lazy">
+        <img src="{% if site.photo_card_companies %}{{ site.photo_card_companies.url }}{% else %}{% static 'img/real/exp-equipos.jpg' %}{% endif %}" alt="" loading="lazy">
         <h3>Experiencias para empresas</h3>
         <p>Talleres y pausas creativas para equipos que buscan compartir, conectar y vivir algo diferente.</p>
       </a>
@@ -97,9 +97,9 @@
 
   <section class="club" id="club">
       <div class="collage" data-collage aria-hidden="true">
-        <img src="{% static 'img/real/portada-journal.jpg' %}" alt="" loading="lazy">
-        <img src="{% static 'img/real/exp-club.jpg' %}" alt="" loading="lazy">
-        <img src="{% static 'img/real/portada-mesa.jpg' %}" alt="" loading="lazy">
+        <img src="{% if site.photo_collage_1 %}{{ site.photo_collage_1.url }}{% else %}{% static 'img/real/portada-journal.jpg' %}{% endif %}" alt="" loading="lazy">
+        <img src="{% if site.photo_collage_2 %}{{ site.photo_collage_2.url }}{% else %}{% static 'img/real/exp-club.jpg' %}{% endif %}" alt="" loading="lazy">
+        <img src="{% if site.photo_collage_3 %}{{ site.photo_collage_3.url }}{% else %}{% static 'img/real/portada-mesa.jpg' %}{% endif %}" alt="" loading="lazy">
         <b>La hora del té, una pausa para el alma</b>
       </div>
       <div class="club-texto">
@@ -160,7 +160,7 @@
         </nav>
         {% for exp in experiences %}
         <article class="paso">
-          <div class="foto"><img src="{% static exp.image %}" alt="{{ exp.image_alt }}" loading="lazy"></div>
+          <div class="foto"><img src="{{ exp.image_url }}" alt="{{ exp.image_alt }}" loading="lazy"></div>
           <div class="texto">
             <h3 class="linea"><span>{{ exp.title }}</span></h3>
             <p>{{ exp.summary }}</p>

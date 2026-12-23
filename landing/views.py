@@ -221,6 +221,20 @@ INCLUYE = [
     "Sorteo de marcas colaboradoras",
 ]
 
+FOTO_DE_EXPERIENCIA = {
+    "talleres-tematicos": "photo_exp_themed",
+    "degustaciones": "photo_exp_tasting",
+    "journaling-scrapbook": "photo_exp_scrapbook",
+    "celebraciones-privadas": "photo_exp_parties",
+    "experiencias-corporativas": "photo_exp_companies",
+}
+
+
+def _foto_experiencia(site, exp):
+    foto = getattr(site, FOTO_DE_EXPERIENCIA.get(exp["slug"], ""), None)
+    return foto.url if foto else static(exp["image"])
+
+
 MENSAJE_DE_EXPERIENCIA = {
     "club-journal": "wa_club",
     "degustaciones": "wa_degustaciones",
@@ -451,6 +465,8 @@ def landing_view(request):
         else e
         for e in EXPERIENCES
     ]
+
+    experiencias = [{**e, "image_url": _foto_experiencia(site, e)} for e in experiencias]
 
     context = {
         "site": site,

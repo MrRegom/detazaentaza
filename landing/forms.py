@@ -172,22 +172,51 @@ class SiteBrandImagesForm(forms.ModelForm):
         fields = [
             "logo_image",
             "hero_image",
+            "photo_cover_2",
+            "photo_cover_3",
+            "photo_card_club",
+            "photo_card_parties",
+            "photo_card_companies",
+            "photo_collage_1",
+            "photo_collage_2",
+            "photo_collage_3",
+            "photo_exp_themed",
+            "photo_exp_tasting",
+            "photo_exp_scrapbook",
+            "photo_exp_parties",
+            "photo_exp_companies",
             "whatsapp_display",
             "whatsapp_number",
             "instagram_handle",
             "email",
         ]
-        labels = {"hero_image": "Foto de portada"}
+        labels = {"hero_image": "Portada 1"}
         widgets = {
             "logo_image": _foto("img/real/logo.webp"),
             "hero_image": _foto("img/real/exp-degustaciones.jpg"),
+            "photo_cover_2": _foto("img/real/portada-mesa.jpg"),
+            "photo_cover_3": _foto("img/real/portada-grupo.jpg"),
+            "photo_card_club": _foto("img/real/exp-club.jpg"),
+            "photo_card_parties": _foto("img/real/exp-celebraciones.jpg"),
+            "photo_card_companies": _foto("img/real/exp-equipos.jpg"),
+            "photo_collage_1": _foto("img/real/portada-journal.jpg"),
+            "photo_collage_2": _foto("img/real/exp-club.jpg"),
+            "photo_collage_3": _foto("img/real/portada-mesa.jpg"),
+            "photo_exp_themed": _foto("img/real/exp-tematicos.jpg"),
+            "photo_exp_tasting": _foto("img/real/exp-degustaciones.jpg"),
+            "photo_exp_scrapbook": _foto("img/real/exp-scrapbook.jpg"),
+            "photo_exp_parties": _foto("img/real/exp-celebraciones.jpg"),
+            "photo_exp_companies": _foto("img/real/exp-equipos.jpg"),
         }
 
-    def clean_logo_image(self):
-        return _validate_image_upload(self.cleaned_data.get("logo_image"))
-
-    def clean_hero_image(self):
-        return _validate_image_upload(self.cleaned_data.get("hero_image"))
+    def clean(self):
+        datos = super().clean()
+        for campo in [c for c in self.Meta.widgets if c in datos]:
+            try:
+                _validate_image_upload(datos[campo])
+            except forms.ValidationError as error:
+                self.add_error(campo, error)
+        return datos
 
 
 class AboutForm(forms.ModelForm):

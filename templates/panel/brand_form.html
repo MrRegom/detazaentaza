@@ -1,29 +1,118 @@
 {% extends "panel/base_panel.html" %}
 
-{% block title %}Marca y fotos principales | Panel{% endblock %}
+{% block title %}Fotos y contacto | Panel{% endblock %}
 
 {% block panel_content %}
 <div class="panel-page-head">
   <div>
-    <h1>Marca y fotos principales</h1>
-    <p>Logo, foto de portada y datos de contacto. Tu foto y tu historia están en "Sobre mí".</p>
+    <h1>Fotos y contacto</h1>
+    <p>Todas las fotos de la página, en el mismo orden en que aparecen. Tu foto está en "Sobre mí", las del final en "Galería" y las de cada taller en "Agenda".</p>
   </div>
 </div>
 
 <form method="post" enctype="multipart/form-data" class="panel-form-layout" novalidate>
   {% csrf_token %}
   <section class="panel-section-card">
-    <h2>Imágenes</h2>
+    <h2>Logo</h2>
     <div class="form-grid">
-      <div class="field field--full">
+      <div class="field">
         <label for="{{ form.logo_image.id_for_label }}">{{ form.logo_image.label }}</label>
         {{ form.logo_image }}
         {% if form.logo_image.errors %}<p class="field-error">{{ form.logo_image.errors.0 }}</p>{% endif %}
       </div>
-      <div class="field field--full">
+    </div>
+  </section>
+
+  <section class="panel-section-card">
+    <h2>Portada (arriba de todo)</h2>
+    <div class="form-grid">
+      <div class="field">
         <label for="{{ form.hero_image.id_for_label }}">{{ form.hero_image.label }}</label>
         {{ form.hero_image }}
         {% if form.hero_image.errors %}<p class="field-error">{{ form.hero_image.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="field">
+        <label for="{{ form.photo_cover_2.id_for_label }}">{{ form.photo_cover_2.label }}</label>
+        {{ form.photo_cover_2 }}
+        {% if form.photo_cover_2.errors %}<p class="field-error">{{ form.photo_cover_2.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="field">
+        <label for="{{ form.photo_cover_3.id_for_label }}">{{ form.photo_cover_3.label }}</label>
+        {{ form.photo_cover_3 }}
+        {% if form.photo_cover_3.errors %}<p class="field-error">{{ form.photo_cover_3.errors.0 }}</p>{% endif %}
+      </div>
+    </div>
+  </section>
+
+  <section class="panel-section-card">
+    <h2>Experiencias para compartir (tres tarjetas)</h2>
+    <div class="form-grid">
+      <div class="field">
+        <label for="{{ form.photo_card_club.id_for_label }}">{{ form.photo_card_club.label }}</label>
+        {{ form.photo_card_club }}
+        {% if form.photo_card_club.errors %}<p class="field-error">{{ form.photo_card_club.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="field">
+        <label for="{{ form.photo_card_parties.id_for_label }}">{{ form.photo_card_parties.label }}</label>
+        {{ form.photo_card_parties }}
+        {% if form.photo_card_parties.errors %}<p class="field-error">{{ form.photo_card_parties.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="field">
+        <label for="{{ form.photo_card_companies.id_for_label }}">{{ form.photo_card_companies.label }}</label>
+        {{ form.photo_card_companies }}
+        {% if form.photo_card_companies.errors %}<p class="field-error">{{ form.photo_card_companies.errors.0 }}</p>{% endif %}
+      </div>
+    </div>
+  </section>
+
+  <section class="panel-section-card">
+    <h2>Club Journal (collage)</h2>
+    <div class="form-grid">
+      <div class="field">
+        <label for="{{ form.photo_collage_1.id_for_label }}">{{ form.photo_collage_1.label }}</label>
+        {{ form.photo_collage_1 }}
+        {% if form.photo_collage_1.errors %}<p class="field-error">{{ form.photo_collage_1.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="field">
+        <label for="{{ form.photo_collage_2.id_for_label }}">{{ form.photo_collage_2.label }}</label>
+        {{ form.photo_collage_2 }}
+        {% if form.photo_collage_2.errors %}<p class="field-error">{{ form.photo_collage_2.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="field">
+        <label for="{{ form.photo_collage_3.id_for_label }}">{{ form.photo_collage_3.label }}</label>
+        {{ form.photo_collage_3 }}
+        {% if form.photo_collage_3.errors %}<p class="field-error">{{ form.photo_collage_3.errors.0 }}</p>{% endif %}
+      </div>
+    </div>
+  </section>
+
+  <section class="panel-section-card">
+    <h2>Tu ocasión, nuestra inspiración</h2>
+    <div class="form-grid">
+      <div class="field">
+        <label for="{{ form.photo_exp_themed.id_for_label }}">{{ form.photo_exp_themed.label }}</label>
+        {{ form.photo_exp_themed }}
+        {% if form.photo_exp_themed.errors %}<p class="field-error">{{ form.photo_exp_themed.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="field">
+        <label for="{{ form.photo_exp_tasting.id_for_label }}">{{ form.photo_exp_tasting.label }}</label>
+        {{ form.photo_exp_tasting }}
+        {% if form.photo_exp_tasting.errors %}<p class="field-error">{{ form.photo_exp_tasting.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="field">
+        <label for="{{ form.photo_exp_scrapbook.id_for_label }}">{{ form.photo_exp_scrapbook.label }}</label>
+        {{ form.photo_exp_scrapbook }}
+        {% if form.photo_exp_scrapbook.errors %}<p class="field-error">{{ form.photo_exp_scrapbook.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="field">
+        <label for="{{ form.photo_exp_parties.id_for_label }}">{{ form.photo_exp_parties.label }}</label>
+        {{ form.photo_exp_parties }}
+        {% if form.photo_exp_parties.errors %}<p class="field-error">{{ form.photo_exp_parties.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="field">
+        <label for="{{ form.photo_exp_companies.id_for_label }}">{{ form.photo_exp_companies.label }}</label>
+        {{ form.photo_exp_companies }}
+        {% if form.photo_exp_companies.errors %}<p class="field-error">{{ form.photo_exp_companies.errors.0 }}</p>{% endif %}
       </div>
     </div>
   </section>

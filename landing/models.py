@@ -71,6 +71,97 @@ class SiteConfiguration(models.Model):
         blank=True,
         null=True,
     )
+    photo_cover_2 = models.ImageField(
+        'Portada 2: La mesa ya está puesta',
+        upload_to="brand/",
+        blank=True,
+        default="",
+        db_default="",
+    )
+    photo_cover_3 = models.ImageField(
+        'Portada 3: Solo trae ganas',
+        upload_to="brand/",
+        blank=True,
+        default="",
+        db_default="",
+    )
+    photo_card_club = models.ImageField(
+        'Club Journal',
+        upload_to="brand/",
+        blank=True,
+        default="",
+        db_default="",
+    )
+    photo_card_parties = models.ImageField(
+        'Celebraciones privadas',
+        upload_to="brand/",
+        blank=True,
+        default="",
+        db_default="",
+    )
+    photo_card_companies = models.ImageField(
+        'Empresas',
+        upload_to="brand/",
+        blank=True,
+        default="",
+        db_default="",
+    )
+    photo_collage_1 = models.ImageField(
+        'Collage 1',
+        upload_to="brand/",
+        blank=True,
+        default="",
+        db_default="",
+    )
+    photo_collage_2 = models.ImageField(
+        'Collage 2',
+        upload_to="brand/",
+        blank=True,
+        default="",
+        db_default="",
+    )
+    photo_collage_3 = models.ImageField(
+        'Collage 3',
+        upload_to="brand/",
+        blank=True,
+        default="",
+        db_default="",
+    )
+    photo_exp_themed = models.ImageField(
+        'Talleres temáticos',
+        upload_to="brand/",
+        blank=True,
+        default="",
+        db_default="",
+    )
+    photo_exp_tasting = models.ImageField(
+        'Té y degustaciones',
+        upload_to="brand/",
+        blank=True,
+        default="",
+        db_default="",
+    )
+    photo_exp_scrapbook = models.ImageField(
+        'Journaling y scrapbook',
+        upload_to="brand/",
+        blank=True,
+        default="",
+        db_default="",
+    )
+    photo_exp_parties = models.ImageField(
+        'Celebraciones privadas',
+        upload_to="brand/",
+        blank=True,
+        default="",
+        db_default="",
+    )
+    photo_exp_companies = models.ImageField(
+        'Experiencias para empresas',
+        upload_to="brand/",
+        blank=True,
+        default="",
+        db_default="",
+    )
     about_greeting = models.CharField(
         "Saludo", max_length=60,
         default='¡Hola!',

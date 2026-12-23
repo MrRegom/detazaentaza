@@ -346,3 +346,17 @@ class PanelTests(TestCase):
         html = self.client.get(reverse("landing:home")).content.decode()
         self.assertIn("Recuerdos de la mesa", html)
         self.assertIn("<p>Dos</p>", html)
+
+    def test_every_page_photo_can_be_replaced(self):
+        from landing.forms import SiteBrandImagesForm
+        from landing.models import SiteConfiguration
+
+        fotos = [c for c in SiteBrandImagesForm.Meta.fields if c.startswith("photo_")]
+        site = SiteConfiguration.get_solo()
+        for campo in fotos:
+            setattr(site, campo, f"brand/propia-{campo}.jpg")
+        site.save()
+        html = self.client.get(reverse("landing:home")).content.decode()
+        self.assertEqual(len(fotos), 13)
+        for campo in fotos:
+            self.assertIn(f"propia-{campo}.jpg", html)
