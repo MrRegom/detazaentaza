@@ -6,7 +6,7 @@
 <div class="panel-page-head">
   <div>
     <h1>{% if is_new %}Crear álbum{% else %}Editar álbum: {{ album.title }}{% endif %}</h1>
-    <p>Las fotos que agregues aparecen en "Últimos encuentros".</p>
+    <p>Las fotos que agregues aparecen en la galería de la página.</p>
   </div>
   <a href="{% url 'landing:panel_album_list' %}" class="panel-btn panel-btn--ghost">← Volver</a>
 </div>

@@ -193,6 +193,20 @@ class SiteConfiguration(models.Model):
         default='Cada experiencia deja algo especial. Estas son algunas palabras de quienes han compartido una pausa creativa junto a nosotras.',
         db_default='Cada experiencia deja algo especial. Estas son algunas palabras de quienes han compartido una pausa creativa junto a nosotras.',
     )
+    gallery_title = models.CharField(
+        "Título de la galería",
+        max_length=80,
+        default='Pequeños momentos, grandes recuerdos.',
+        db_default='Pequeños momentos, grandes recuerdos.',
+    )
+    gallery_intro = models.TextField(
+        "Texto de la galería (opcional)",
+        max_length=600,
+        blank=True,
+        help_text="Deja una línea en blanco entre párrafos.",
+        default='Un vistazo a lo que vivimos en cada encuentro: tecitos, inspiración, creatividad, detalles preparados con cariño y muchas páginas por crear.\n\nAsí se vive De Taza en Taza.\n\nExplora las imágenes y descubre un poquito más de cada experiencia.',
+        db_default='Un vistazo a lo que vivimos en cada encuentro: tecitos, inspiración, creatividad, detalles preparados con cariño y muchas páginas por crear.\n\nAsí se vive De Taza en Taza.\n\nExplora las imágenes y descubre un poquito más de cada experiencia.',
+    )
     updated_at = models.DateTimeField("Ultima actualizacion", auto_now=True)
 
     class Meta:

@@ -222,9 +222,9 @@
   <section class="section" id="galeria">
     <div class="container">
       <div class="section-head">
-        <p class="antetitulo">Momentos que inspiran</p>
-        <h2>Últimos <em>encuentros.</em></h2>
-        <p class="section-lead">Encuentros, detalles y creaciones. Toca una foto para verla en grande.</p>
+        <p class="antetitulo">Últimos encuentros</p>
+        <h2>{{ site.gallery_title }}</h2>
+        {% if site.gallery_intro %}<div class="section-lead">{{ site.gallery_intro|linebreaks }}</div>{% endif %}
       </div>
 
       <div class="gallery-grid" data-gallery-grid>

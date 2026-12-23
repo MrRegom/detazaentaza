@@ -12,6 +12,20 @@
   <a href="{% url 'landing:panel_album_new' %}" class="panel-btn panel-btn--primary">+ Nuevo álbum</a>
 </div>
 
+<form method="post" class="panel-section-card panel-bloque" novalidate>
+  {% csrf_token %}
+  <h2>Texto en la página</h2>
+  {% for field in seccion %}
+    <div class="field">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {% if field.help_text %}<span class="field-help">{{ field.help_text }}</span>{% endif %}
+      {{ field }}
+      {% if field.errors %}<p class="field-error">{{ field.errors.0 }}</p>{% endif %}
+    </div>
+  {% endfor %}
+  <div class="panel-submit-bar"><button type="submit" class="panel-btn panel-btn--primary">Guardar texto</button></div>
+</form>
+
 <div class="panel-card-grid">
   {% for album in albums %}
     <article class="panel-workshop-card">

@@ -337,3 +337,12 @@ class PanelTests(TestCase):
         html = self.client.get(reverse("landing:home")).content.decode()
         self.assertIn("Voces de la mesa", html)
         self.assertIn("Bajada propia", html)
+
+    def test_gallery_text_is_editable(self):
+        self.client.force_login(self.staff)
+        url = reverse("landing:panel_album_list")
+        resp = self.client.post(url, {"gallery_title": "Recuerdos de la mesa", "gallery_intro": "Uno\n\nDos"})
+        self.assertRedirects(resp, url)
+        html = self.client.get(reverse("landing:home")).content.decode()
+        self.assertIn("Recuerdos de la mesa", html)
+        self.assertIn("<p>Dos</p>", html)

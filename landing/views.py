@@ -17,6 +17,7 @@ from .forms import (
     AboutForm,
     MensajesForm,
     SeccionTestimoniosForm,
+    SeccionGaleriaForm,
     EditarUsuarioForm,
     NuevoUsuarioForm,
     PastWorkshopAlbumForm,
@@ -579,6 +580,12 @@ def panel_workshop_delete_view(request, pk):
 
 @_staff_required
 def panel_album_list_view(request):
+    site = SiteConfiguration.get_solo()
+    seccion = SeccionGaleriaForm(request.POST or None, instance=site)
+    if request.method == "POST" and seccion.is_valid():
+        seccion.save()
+        messages.success(request, "Texto de la galería actualizado.")
+        return redirect("landing:panel_album_list")
     albums = PastWorkshopAlbum.objects.prefetch_related("photos").order_by(
         "order", "-updated_at"
     )
@@ -586,7 +593,8 @@ def panel_album_list_view(request):
         request,
         "panel/album_list.html",
         {
-            "site": SiteConfiguration.get_solo(),
+            "site": site,
+            "seccion": seccion,
             "albums": albums,
             "active_tab": "galeria",
         },

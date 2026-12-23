@@ -266,3 +266,10 @@ class SeccionTestimoniosForm(forms.ModelForm):
         model = SiteConfiguration
         fields = ["testimonials_title", "testimonials_intro"]
         widgets = {"testimonials_intro": forms.Textarea(attrs={"rows": 3})}
+
+
+class SeccionGaleriaForm(forms.ModelForm):
+    class Meta:
+        model = SiteConfiguration
+        fields = ["gallery_title", "gallery_intro"]
+        widgets = {"gallery_intro": forms.Textarea(attrs={"rows": 7})}
