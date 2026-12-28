@@ -500,3 +500,9 @@ html:not(.motion) .carrusel-pausa { display: none; }
 @media (min-width: 900px) { .site-nav .mover { align-self: center; } }
 .workshop-lugar { margin-top: 10px; font-size: 15px; }
 .workshop-lugar strong { font-weight: 600; }
+
+/* Encuentros con inscripción abierta */
+.inscribir { list-style: none; margin: 0 0 28px; padding: 0; border-top: 1px solid var(--rubor); }
+.inscribir li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--rubor); }
+.inscribir span { display: flex; flex-direction: column; }
+.inscribir .boton { margin: 0; }

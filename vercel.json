@@ -1,4 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "django"
+  "framework": "django",
+  "crons": [
+    {
+      "path": "/tareas/encuesta-cafe/",
+      "schedule": "0 14 * * *"
+    }
+  ]
 }

@@ -1,0 +1,24 @@
+{% extends "inscripciones/base.html" %}
+{% load landing_tags %}
+{% block content %}
+{% if p.estado == "espera" %}
+  <h1>Quedaste en la lista de espera</h1>
+  <p class="bajada">{{ p.nombre }}, si se libera un cupo para <strong>{{ e.titulo }}</strong> te escribiremos.</p>
+{% elif p.estado == "pagada" %}
+  <h1>Tu cupo está confirmado</h1>
+  <p class="bajada">{{ p.nombre }}, te esperamos en <strong>{{ e.titulo }}</strong>.</p>
+  {% include "inscripciones/_resumen.html" %}
+{% elif p.estado == "cancelada" %}
+  <h1>Inscripción cancelada</h1>
+  <p class="bajada">Si crees que es un error, escríbenos por WhatsApp.</p>
+{% else %}
+  <h1>Recibimos tu inscripción</h1>
+  <p class="bajada">{{ p.nombre }}, falta la transferencia para confirmar tu cupo en <strong>{{ e.titulo }}</strong>.</p>
+  <section class="tarjeta">
+    <p class="monto"><span>Valor a transferir</span>{{ p.monto|pesos }}</p>
+    {% if site.transfer_data %}{{ site.transfer_data|linebreaks }}{% else %}<p>Escríbenos por WhatsApp y te enviamos los datos de transferencia.</p>{% endif %}
+  </section>
+  {% if correo_activo %}<p class="nota">También te enviamos estas instrucciones por correo. Revisa la carpeta de spam.</p>{% else %}<p class="nota">Guarda esta página o saca una captura.</p>{% endif %}
+{% endif %}
+<p><a class="boton" href="{{ enlace_wa }}" target="_blank" rel="noopener noreferrer">{% if p.estado == "pendiente" %}Enviar comprobante por WhatsApp{% else %}Escribir por WhatsApp{% endif %}</a></p>
+{% endblock %}

@@ -11,6 +11,7 @@ from django.db import DatabaseError
 from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404, redirect, render
 from django.templatetags.static import static
+from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
 from .forms import (
@@ -29,6 +30,7 @@ from .forms import (
     _validate_image_upload,
 )
 from .models import (
+    Encuentro,
     PastWorkshopAlbum,
     PastWorkshopPhoto,
     SiteConfiguration,
@@ -468,7 +470,16 @@ def landing_view(request):
 
     experiencias = [{**e, "image_url": _foto_experiencia(site, e)} for e in experiencias]
 
+    try:
+        encuentros = [
+            e for e in Encuentro.objects.filter(publicado=True, fecha_hora__gt=timezone.now())
+            .order_by("fecha_hora")
+        ]
+    except DatabaseError:
+        encuentros = []
+
     context = {
+        "encuentros": encuentros,
         "site": site,
         "workshops": workshops,
         "experiences": [e for e in experiencias if e["slug"] != "club-journal"],

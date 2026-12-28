@@ -21,3 +21,9 @@ def placeholder_static(variant: str) -> str:
         "tablescape": "img/real/exp-club.jpg",
     }
     return mapping.get(variant, "img/real/agenda-current.jpg")
+
+
+@register.filter
+def pesos(valor) -> str:
+    """25000 -> $25.000"""
+    return f"${int(valor):,}".replace(",", ".")

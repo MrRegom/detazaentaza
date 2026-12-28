@@ -1,0 +1,17 @@
+{% load landing_tags %}{% autoescape off %}Hola {{ p.nombre }},
+
+Recibimos tu inscripción para "{{ e.titulo }}" ({{ e.fecha_hora|date:"l j \d\e F, H:i" }}).
+
+{% if p.estado == "espera" %}Los cupos están completos, así que quedaste en la lista de espera. Si se libera un lugar, te escribiremos.{% else %}Tu pago está PENDIENTE: la inscripción todavía no reserva tu cupo.
+El cupo queda confirmado cuando recibamos tu transferencia.
+
+Valor a transferir: {{ p.monto|pesos }}
+
+{{ site.transfer_data|default:"Escríbenos por WhatsApp para enviarte los datos de transferencia." }}
+
+{{ site.booking_terms }}{% endif %}
+
+Cualquier duda, escríbenos al {{ site.whatsapp_display }}.
+
+De Taza en Taza
+{% endautoescape %}

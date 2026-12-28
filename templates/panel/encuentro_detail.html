@@ -1,0 +1,69 @@
+{% extends "panel/base_panel.html" %}
+{% load landing_tags %}
+{% block title %}{{ encuentro.titulo }} | Panel{% endblock %}
+{% block panel_content %}
+<div class="panel-page-head">
+  <div>
+    <h1>{{ encuentro.titulo }}</h1>
+    <p>{{ encuentro.fecha_hora|date:"l j \d\e F Y, H:i" }}{% if encuentro.lugar %} · {{ encuentro.lugar }}{% endif %}</p>
+  </div>
+  <div class="panel-card-actions">
+    <a class="panel-btn panel-btn--ghost panel-btn--sm" href="{% url 'landing:panel_encuentros' %}">Volver</a>
+    <a class="panel-btn panel-btn--ghost panel-btn--sm" href="{% url 'landing:panel_encuentro_editar' encuentro.pk %}">Editar</a>
+    <a class="panel-btn panel-btn--primary panel-btn--sm" href="{% url 'landing:panel_excel' encuentro.pk %}?{{ filtro.urlencode }}">Descargar Excel</a>
+  </div>
+</div>
+
+<div class="panel-stats panel-stats--cuatro">
+  <div class="stat-box"><span class="stat-label">Inscritas</span><strong>{{ total }}</strong></div>
+  <div class="stat-box"><span class="stat-label">Pagadas</span><strong>{{ pagadas }}</strong></div>
+  <div class="stat-box"><span class="stat-label">Pendientes</span><strong>{{ pendientes }}</strong></div>
+  <div class="stat-box"><span class="stat-label">Cupos libres</span><strong>{{ encuentro.disponibles }}</strong></div>
+</div>
+{% if espera %}<p class="panel-muted panel-bloque">{{ espera }} en lista de espera.</p>{% endif %}
+
+{% if encuentro.publicado %}<p class="panel-bloque"><a class="panel-link-quiet" href="{% url 'landing:inscribirse' encuentro.pk %}" target="_blank" rel="noopener">Ver el formulario de inscripción ↗</a></p>{% endif %}
+
+{% if encuentro.lista_cafe %}
+<section class="panel-section-card panel-bloque">
+  <h2>Encuesta de café</h2>
+  {% if cafe %}<ul class="conteo">{% for opcion, n in cafe %}<li><strong>{{ n }}</strong> {{ opcion }}</li>{% endfor %}</ul>{% else %}<p class="panel-muted">Aún no hay respuestas.</p>{% endif %}
+  {% if sin_respuesta %}<p class="panel-muted">Sin responder: {{ sin_respuesta|join:", " }}.</p>{% endif %}
+  <form method="post" action="{% url 'landing:panel_encuesta' encuentro.pk %}">{% csrf_token %}
+    <button class="panel-btn panel-btn--ghost panel-btn--sm">Enviar por correo a quienes faltan</button>
+  </form>
+  <p class="field-help">{% if encuentro.encuesta_enviada %}Último envío: {{ encuentro.encuesta_enviada|date:"j/m H:i" }}.{% else %}Se envía sola el día anterior.{% endif %} También puedes mandarla por WhatsApp desde cada persona.</p>
+</section>
+{% endif %}
+
+<form method="get" class="filtros">
+  <input type="search" name="q" value="{{ filtro.q }}" placeholder="Buscar por nombre, correo o número" aria-label="Buscar">
+  <select name="estado" aria-label="Estado"><option value="">Todos los estados</option>{% for v, t in estados %}<option value="{{ v }}" {% if filtro.estado == v %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+  <select name="tipo" aria-label="Tipo"><option value="">Todos los tipos</option>{% for v, t in tipos %}<option value="{{ v }}" {% if filtro.tipo == v %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+  <button class="panel-btn panel-btn--ghost panel-btn--sm">Filtrar</button>
+</form>
+
+<div class="panel-form-layout">
+  {% for p in personas %}
+    <article class="panel-section-card persona persona--{{ p.estado }}">
+      <div class="section-row-head">
+        <div>
+          <strong>{{ p.nombre }}</strong>
+          <p class="panel-muted">{{ p.email }} · +{{ p.whatsapp }} · {{ p.monto|pesos }}{% if p.acepta_grupo %} · quiere entrar al grupo{% endif %}</p>
+          {% if p.verificar %}<p class="field-error">Dice ser del Club, pero no tiene pagos anteriores aquí. Verifica.</p>{% endif %}
+          {% if p.cafe_eleccion %}<p class="panel-muted">Café: {{ p.cafe_eleccion }}{% if p.cafe_nota %} ({{ p.cafe_nota }}){% endif %}</p>{% endif %}
+        </div>
+        <a class="panel-btn panel-btn--ghost panel-btn--sm" href="{{ p.enlace_wa }}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+      </div>
+      <form method="post" action="{% url 'landing:panel_persona' p.pk %}" class="persona-cambios">
+        {% csrf_token %}
+        <select name="estado" aria-label="Estado de {{ p.nombre }}">{% for v, t in estados %}<option value="{{ v }}" {% if p.estado == v %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+        <select name="tipo" aria-label="Tipo de {{ p.nombre }}">{% for v, t in tipos %}<option value="{{ v }}" {% if p.tipo == v %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+        <button class="panel-btn panel-btn--primary panel-btn--sm">Guardar</button>
+      </form>
+    </article>
+  {% empty %}
+    <div class="panel-empty"><p>No hay inscripciones{% if filtro %} con ese filtro{% endif %}.</p></div>
+  {% endfor %}
+</div>
+{% endblock %}

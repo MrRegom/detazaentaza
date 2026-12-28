@@ -1,0 +1,23 @@
+{% extends "inscripciones/base.html" %}
+{% block title %}Encuesta de café{% endblock %}
+{% block content %}
+<h1>{{ e.titulo }}</h1>
+<p class="bajada">Hola {{ p.nombre }}, cuéntanos qué te preparamos.</p>
+{% include "inscripciones/_resumen.html" %}
+{% if e.info_previa %}<section class="aviso">{{ e.info_previa|linebreaks }}</section>{% endif %}
+{% for message in messages %}<p class="estado estado--abierto" role="status">{{ message }}</p>{% endfor %}
+{% if form %}
+  <form method="post" class="tarjeta" novalidate>
+    {% csrf_token %}
+    <fieldset>
+      <legend>{{ form.eleccion.label }}</legend>
+      {% for opcion in form.eleccion %}<label class="casilla">{{ opcion.tag }} <span>{{ opcion.choice_label }}</span></label>{% endfor %}
+      <small class="error">{{ form.eleccion.errors.0 }}</small>
+    </fieldset>
+    <label class="campo">{{ form.nota.label }} {{ form.nota }}<small class="nota">{{ form.nota.help_text }}</small></label>
+    <button type="submit" class="boton">Guardar mi respuesta</button>
+  </form>
+{% else %}
+  <p class="estado estado--cerrado">La encuesta ya está cerrada.{% if p.cafe_eleccion %} Anotamos: {{ p.cafe_eleccion }}.{% endif %}</p>
+{% endif %}
+{% endblock %}

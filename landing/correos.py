@@ -1,0 +1,75 @@
+"""Correos automáticos de inscripciones."""
+import logging
+from datetime import timedelta
+
+from django.conf import settings
+from django.core.mail import send_mail
+from django.template.loader import render_to_string
+from django.urls import reverse
+from django.utils import timezone
+
+from .models import Encuentro, Inscripcion, SiteConfiguration
+
+logger = logging.getLogger(__name__)
+
+ASUNTOS = {
+    "recibida": "Recibimos tu inscripción · {titulo}",
+    "confirmada": "¡Tu cupo está confirmado! · {titulo}",
+    "encuesta": "¿Qué te preparamos? · {titulo}",
+}
+
+
+def enviar(tipo: str, inscripcion: Inscripcion) -> bool:
+    """Envía un correo y dice si salió. Un fallo nunca rompe la inscripción."""
+    if not settings.CORREO_ACTIVO:
+        return False
+    encuentro = inscripcion.encuentro
+    site = SiteConfiguration.get_solo()
+    cuerpo = render_to_string(
+        f"inscripciones/correos/{tipo}.txt",
+        {
+            "p": inscripcion,
+            "e": encuentro,
+            "site": site,
+            "enlace_cafe": enlace_cafe(inscripcion),
+        },
+    )
+    try:
+        send_mail(
+            ASUNTOS[tipo].format(titulo=encuentro.titulo),
+            cuerpo,
+            settings.DEFAULT_FROM_EMAIL,
+            [inscripcion.email],
+        )
+    except Exception:  # SMTP puede fallar de muchas formas
+        logger.exception("No se pudo enviar el correo %s", tipo)
+        return False
+    return True
+
+
+def enlace_cafe(inscripcion: Inscripcion) -> str:
+    return settings.SITE_URL + reverse("landing:cafe", args=[inscripcion.token])
+
+
+def enviar_encuesta(encuentro: Encuentro) -> int:
+    """Manda la encuesta a las confirmadas que aún no responden."""
+    pendientes = encuentro.inscripciones.filter(
+        estado=Inscripcion.Estado.PAGADA, cafe_eleccion=""
+    )
+    enviados = sum(enviar("encuesta", p) for p in pendientes)
+    if enviados:
+        encuentro.encuesta_enviada = timezone.now()
+        encuentro.save(update_fields=["encuesta_enviada"])
+    return enviados
+
+
+def enviar_encuestas_de_manana() -> int:
+    """Tarea diaria: encuentros de mañana que aún no tienen encuesta enviada."""
+    manana = timezone.localdate() + timedelta(days=1)
+    total = 0
+    for encuentro in Encuentro.objects.filter(
+        fecha_hora__date=manana, encuesta_enviada__isnull=True
+    ):
+        if encuentro.encuesta_abierta:
+            total += enviar_encuesta(encuentro)
+    return total

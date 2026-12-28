@@ -602,3 +602,18 @@ body.panel-body {
 .field-help ul { margin: 0; padding-left: 1.1rem; }
 .form-grid.form-grid--una { grid-template-columns: 1fr; max-width: 460px; }
 .panel-bloque { margin-bottom: 1.2rem; }
+
+/* Inscripciones */
+.field input[type="datetime-local"] { width: 100%; min-height: 44px; padding: 0.55rem 0.75rem; border: 1px solid var(--p-border); border-radius: 10px; font: inherit; color: var(--p-espresso); background: #fff; }
+.panel-stats--cuatro { grid-template-columns: repeat(2, 1fr); }
+@media (min-width: 720px) { .panel-stats--cuatro { grid-template-columns: repeat(4, 1fr); } }
+.filtros, .persona-cambios { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.filtros { margin-bottom: 1rem; }
+.filtros input, .filtros select, .persona-cambios select { min-height: 40px; padding: 0.35rem 0.75rem; border: 1px solid var(--p-border); border-radius: 10px; font: inherit; color: var(--p-espresso); background: #fff; }
+.filtros input { flex: 1 1 220px; }
+.persona-cambios select { flex: 1 1 160px; }
+.persona--pagada { border-color: #9db88f; background: #f7faf4; }
+.persona--cancelada { opacity: 0.6; }
+.persona .panel-muted { overflow-wrap: anywhere; }
+.conteo { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.conteo li { padding: 0.35rem 0.8rem; border-radius: 999px; background: var(--p-beige); }

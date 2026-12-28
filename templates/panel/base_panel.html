@@ -38,6 +38,7 @@
     <nav class="panel-tabs" aria-label="Secciones de gestión">
       <div class="panel-container panel-tabs-inner">
         <a href="{% url 'landing:panel_dashboard' %}" class="{% if active_tab == 'agenda' %}is-active{% endif %}">Agenda</a>
+        <a href="{% url 'landing:panel_encuentros' %}" class="{% if active_tab == 'inscripciones' %}is-active{% endif %}">Inscripciones</a>
         <a href="{% url 'landing:panel_album_list' %}" class="{% if active_tab == 'galeria' %}is-active{% endif %}">Galería</a>
         <a href="{% url 'landing:panel_testimonial_list' %}" class="{% if active_tab == 'testimonios' %}is-active{% endif %}">Testimonios</a>
         <a href="{% url 'landing:panel_brand' %}" class="{% if active_tab == 'marca' %}is-active{% endif %}">Fotos y contacto</a>

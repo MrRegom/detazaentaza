@@ -1,0 +1,4 @@
+<ul class="datos">
+  <li><span>Cuándo</span>{{ e.fecha_hora|date:"l j \d\e F, H:i" }} h</li>
+  {% if e.lugar %}<li><span>Dónde</span>{{ e.lugar }}</li>{% endif %}
+</ul>

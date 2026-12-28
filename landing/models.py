@@ -1,7 +1,18 @@
 """Modelos autogestionables para la landing de De Taza en Taza."""
+import secrets
+
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils import timezone
 from django.utils.text import slugify
+
+
+CONDICIONES_RESERVA = (
+    "Tu inscripción se confirma una vez realizado el pago del valor total de la experiencia.\n\n"
+    "Como cada encuentro se prepara con materiales y regalitos pensados especialmente para cada "
+    "participante, no se realizan devoluciones en caso de inasistencia.\n\n"
+    "Si no puedes asistir, puedes transferir tu cupo a otra persona, avisándonos con anticipación."
+)
 
 
 class SiteConfiguration(models.Model):
@@ -297,6 +308,14 @@ class SiteConfiguration(models.Model):
         help_text="Deja una línea en blanco entre párrafos.",
         default='Un vistazo a lo que vivimos en cada encuentro: tecitos, inspiración, creatividad, detalles preparados con cariño y muchas páginas por crear.\n\nAsí se vive De Taza en Taza.\n\nExplora las imágenes y descubre un poquito más de cada experiencia.',
         db_default='Un vistazo a lo que vivimos en cada encuentro: tecitos, inspiración, creatividad, detalles preparados con cariño y muchas páginas por crear.\n\nAsí se vive De Taza en Taza.\n\nExplora las imágenes y descubre un poquito más de cada experiencia.',
+    )
+    transfer_data = models.TextField(
+        "Datos para transferir", max_length=600, blank=True, default="", db_default="",
+        help_text="Nombre, RUT, banco, tipo y número de cuenta, correo. Se muestran al inscribirse.",
+    )
+    booking_terms = models.TextField(
+        "Condiciones de reserva", max_length=900,
+        default=CONDICIONES_RESERVA, db_default=CONDICIONES_RESERVA,
     )
     updated_at = models.DateTimeField("Ultima actualizacion", auto_now=True)
 
@@ -627,3 +646,121 @@ class Testimonial(models.Model):
     def __str__(self) -> str:
         label = self.author_name or "Participante"
         return f"{label}: {self.quote[:45]}"
+
+
+class Encuentro(models.Model):
+    """Encuentro con inscripción en línea (Club Journal u otros talleres)."""
+
+    titulo = models.CharField("Nombre del encuentro", max_length=140)
+    descripcion = models.TextField("Descripción (opcional)", max_length=600, blank=True)
+    fecha_hora = models.DateTimeField("Fecha y hora")
+    lugar = models.CharField("Lugar", max_length=200, blank=True)
+    precio_nueva = models.PositiveIntegerField("Valor participante nueva", default=25000)
+    precio_antigua = models.PositiveIntegerField("Valor integrante del Club", default=20000)
+    cupos = models.PositiveSmallIntegerField("Cupos", default=10)
+    umbral_ultimos = models.PositiveSmallIntegerField(
+        "Avisar «Últimos cupos» cuando queden", default=3
+    )
+    cierre = models.DateTimeField(
+        "Cierre de inscripciones (opcional)", null=True, blank=True,
+        help_text="Si lo dejas vacío, se cierran al comenzar el encuentro.",
+    )
+    publicado = models.BooleanField("Visible en la página", default=False)
+    info_previa = models.TextField(
+        "Información antes del encuentro", max_length=1200, blank=True,
+        help_text="Cómo llegar, qué llevar, etc. Va en el correo de la encuesta.",
+    )
+    cafe_opciones = models.TextField(
+        "Opciones de café (una por línea)", blank=True,
+        default="Café de grano\nCapuccino\nTé o infusión\nNada, gracias",
+        help_text="Si lo dejas vacío, no se hace encuesta.",
+    )
+    cafe_cierre = models.DateTimeField(
+        "Plazo para responder la encuesta (opcional)", null=True, blank=True,
+        help_text="Si lo dejas vacío, se puede responder hasta que comience.",
+    )
+    encuesta_enviada = models.DateTimeField(null=True, blank=True, editable=False)
+
+    class Meta:
+        ordering = ["-fecha_hora"]
+
+    def __str__(self) -> str:
+        return f"{self.titulo} ({timezone.localtime(self.fecha_hora):%d/%m/%Y})"
+
+    @property
+    def confirmadas(self) -> int:
+        return self.inscripciones.filter(estado=Inscripcion.Estado.PAGADA).count()
+
+    @property
+    def disponibles(self) -> int:
+        return max(self.cupos - self.confirmadas, 0)
+
+    @property
+    def estado_publico(self) -> str:
+        """cerrado, agotado, ultimos o abierto."""
+        if timezone.now() >= (self.cierre or self.fecha_hora) or timezone.now() >= self.fecha_hora:
+            return "cerrado"
+        libres = self.disponibles
+        if libres == 0:
+            return "agotado"
+        return "ultimos" if libres <= self.umbral_ultimos else "abierto"
+
+    @property
+    def lista_cafe(self) -> list[str]:
+        return [l.strip() for l in self.cafe_opciones.splitlines() if l.strip()]
+
+    @property
+    def encuesta_abierta(self) -> bool:
+        return bool(self.lista_cafe) and timezone.now() < min(
+            self.cafe_cierre or self.fecha_hora, self.fecha_hora
+        )
+
+
+def _nuevo_token() -> str:
+    return secrets.token_urlsafe(24)
+
+
+class Inscripcion(models.Model):
+    class Estado(models.TextChoices):
+        PENDIENTE = "pendiente", "Pendiente de pago"
+        PAGADA = "pagada", "Pagada/Confirmada"
+        CANCELADA = "cancelada", "Cancelada"
+        ESPERA = "espera", "Lista de espera"
+
+    class Tipo(models.TextChoices):
+        NUEVA = "nueva", "Participante nueva"
+        ANTIGUA = "antigua", "Ya soy parte del Club"
+
+    encuentro = models.ForeignKey(
+        Encuentro, on_delete=models.PROTECT, related_name="inscripciones"
+    )
+    nombre = models.CharField("Nombre y apellido", max_length=120)
+    email = models.EmailField("Correo electrónico")
+    whatsapp = models.CharField("Número de WhatsApp", max_length=20)
+    tipo = models.CharField(
+        "Tipo de participante", max_length=10, choices=Tipo.choices, default=Tipo.NUEVA
+    )
+    acepta_grupo = models.BooleanField("Quiere entrar al grupo", default=False)
+    estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.PENDIENTE)
+    monto = models.PositiveIntegerField("Valor a pagar", default=0)
+    token = models.CharField(max_length=40, unique=True, default=_nuevo_token, editable=False)
+    cafe_eleccion = models.CharField(max_length=80, blank=True)
+    cafe_nota = models.CharField(max_length=200, blank=True)
+    creada = models.DateTimeField(auto_now_add=True)
+    pagada_en = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["creada"]
+
+    def __str__(self) -> str:
+        return f"{self.nombre} – {self.encuentro.titulo}"
+
+    @property
+    def es_antigua_verificada(self) -> bool:
+        """Tiene un pago confirmado en otro encuentro con el mismo correo o WhatsApp."""
+        return (
+            Inscripcion.objects.filter(estado=self.Estado.PAGADA)
+            .filter(models.Q(email__iexact=self.email) | models.Q(whatsapp=self.whatsapp))
+            .exclude(encuentro_id=self.encuentro_id)
+            .exists()
+        )

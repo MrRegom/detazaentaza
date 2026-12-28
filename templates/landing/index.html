@@ -113,6 +113,17 @@
         </ul>
         <details class="mas mas--club"><summary>Ver detalle</summary><p>{{ club.detail }}</p></details>
         <p>Tenemos nuevas temáticas y encuentros durante el año. Escríbenos para conocer las próximas fechas y consultar por tu lugar.</p>
+        {% if encuentros %}
+        <ul class="inscribir">
+          {% for e in encuentros %}{% with estado=e.estado_publico %}
+          <li>
+            <span><strong>{{ e.titulo }}</strong>{{ e.fecha_hora|date:"l j \d\e F, H:i" }} h ·
+              {% if estado == "abierto" %}{{ e.disponibles }} cupos{% elif estado == "ultimos" %}¡Últimos cupos!{% elif estado == "agotado" %}Cupos agotados{% else %}Inscripciones cerradas{% endif %}</span>
+            {% if estado != "cerrado" %}<a class="boton" href="{% url 'landing:inscribirse' e.pk %}">{% if estado == "agotado" %}Lista de espera{% else %}Inscribirme{% endif %}</a>{% endif %}
+          </li>
+          {% endwith %}{% endfor %}
+        </ul>
+        {% endif %}
         <a class="boton" href="{% wa_url site.whatsapp_number club.wa_message %}" target="_blank" rel="noopener noreferrer">Consultar próximas fechas</a>
       </div>
     </section>

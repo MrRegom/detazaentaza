@@ -2,6 +2,7 @@
 from django.urls import path
 
 from . import views
+from . import views_inscripciones as ins
 
 app_name = "landing"
 
@@ -45,4 +46,17 @@ urlpatterns = [
     path("panel/usuarios/", views.panel_users_view, name="panel_users"),
     path("panel/usuarios/nuevo/", views.panel_user_edit_view, name="panel_user_new"),
     path("panel/usuarios/<int:pk>/", views.panel_user_edit_view, name="panel_user_edit"),
+    path("inscripcion/<int:pk>/", ins.inscribirse, name="inscribirse"),
+    path("inscripcion/lista/<str:token>/", ins.inscripcion_lista, name="inscripcion_lista"),
+    path("cafe/<str:token>/", ins.cafe, name="cafe"),
+    path("tareas/encuesta-cafe/", ins.tarea_encuesta_cafe, name="tarea_encuesta_cafe"),
+    path("panel/inscripciones/", ins.panel_encuentros, name="panel_encuentros"),
+    path("panel/inscripciones/nuevo/", ins.panel_encuentro_editar, name="panel_encuentro_nuevo"),
+    path("panel/inscripciones/<int:pk>/", ins.panel_encuentro, name="panel_encuentro"),
+    path("panel/inscripciones/<int:pk>/editar/", ins.panel_encuentro_editar, name="panel_encuentro_editar"),
+    path("panel/inscripciones/<int:pk>/duplicar/", ins.panel_encuentro_duplicar, name="panel_encuentro_duplicar"),
+    path("panel/inscripciones/<int:pk>/eliminar/", ins.panel_encuentro_eliminar, name="panel_encuentro_eliminar"),
+    path("panel/inscripciones/<int:pk>/encuesta/", ins.panel_encuesta, name="panel_encuesta"),
+    path("panel/inscripciones/<int:pk>/excel/", ins.panel_excel, name="panel_excel"),
+    path("panel/inscripciones/persona/<int:pk>/", ins.panel_persona, name="panel_persona"),
 ]

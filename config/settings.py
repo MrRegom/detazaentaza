@@ -171,6 +171,19 @@ STORAGES = {
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# Correo (Gmail con "contraseña de aplicación"). Sin estas variables no se envía nada.
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "smtp.gmail.com")
+EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "").strip()
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "").replace(" ", "")
+EMAIL_TIMEOUT = 10
+DEFAULT_FROM_EMAIL = f"De Taza en Taza <{EMAIL_HOST_USER}>"
+CORREO_ACTIVO = bool(EMAIL_HOST_USER and EMAIL_HOST_PASSWORD)
+# Clave para la tarea diaria que envía la encuesta de café (Vercel Cron).
+CRON_SECRET = os.environ.get("CRON_SECRET", "").strip()
+SITE_URL = os.environ.get("SITE_URL", "https://www.detazaentaza.cl").rstrip("/")
+
 LOGIN_URL = "landing:panel_login"
 LOGIN_REDIRECT_URL = "landing:panel_dashboard"
 LOGOUT_REDIRECT_URL = "landing:home"
