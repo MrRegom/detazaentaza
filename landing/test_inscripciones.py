@@ -107,6 +107,19 @@ class InscripcionTests(TestCase):
         self.client.post(reverse("landing:panel_encuentro_duplicar", args=[self.e.pk]))
         self.assertEqual(Encuentro.objects.filter(publicado=False).count(), 1)
 
+    def test_panel_avisa_si_la_fecha_ya_paso(self):
+        self._admin()
+        ayer = timezone.localtime() - timedelta(days=1)
+        datos = {
+            "titulo": "Pasado", "fecha_hora": ayer.strftime("%Y-%m-%dT%H:%M"),
+            "precio_nueva": 1, "precio_antigua": 1, "cupos": 1, "umbral_ultimos": 1,
+            "publicado": "on",
+        }
+        respuesta = self.client.post(reverse("landing:panel_encuentro_nuevo"), datos)
+        self.assertContains(respuesta, "ya pasaron")
+        self.assertFalse(Encuentro.objects.filter(titulo="Pasado").exists())
+        self.assertIn("no-store", self.client.get(reverse("landing:home"))["Cache-Control"])
+
     @override_settings(CRON_SECRET="abc")
     def test_tarea_diaria_protegida(self):
         url = reverse("landing:tarea_encuesta_cafe")

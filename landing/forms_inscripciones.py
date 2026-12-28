@@ -2,6 +2,7 @@
 import re
 
 from django import forms
+from django.utils import timezone
 
 from .models import Encuentro, Inscripcion, SiteConfiguration
 
@@ -79,6 +80,19 @@ class EncuentroForm(forms.ModelForm):
             "cierre": _fecha_hora(),
             "cafe_cierre": _fecha_hora(),
         }
+
+    def clean(self):
+        datos = super().clean()
+        inicio, cierre = datos.get("fecha_hora"), datos.get("cierre")
+        if inicio and datos.get("publicado") and inicio <= timezone.now():
+            self.add_error(
+                "fecha_hora",
+                "Esta fecha y hora ya pasaron, así que no aparecería en la página. "
+                "Elige una futura o apaga «Visible en la página».",
+            )
+        if inicio and cierre and cierre > inicio:
+            self.add_error("cierre", "El cierre no puede ser después de que comience el encuentro.")
+        return datos
 
 
 class DatosTransferenciaForm(forms.ModelForm):

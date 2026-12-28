@@ -16,7 +16,7 @@
   {% for e in encuentros %}
     <article class="panel-section-card">
       <div class="panel-badges">
-        {% if e.publicado %}<span class="badge badge--open">Visible</span>{% else %}<span class="badge badge--muted">Oculto</span>{% endif %}
+        {% if e.ya_paso %}<span class="badge badge--muted">Ya pasó · no se muestra</span>{% elif e.publicado %}<span class="badge badge--open">Visible en la página</span>{% else %}<span class="badge badge--muted">Oculto</span>{% endif %}
         <span class="badge badge--neutral">{{ e.confirmadas }} de {{ e.cupos }} cupos pagados</span>
       </div>
       <h2>{{ e.titulo }}</h2>

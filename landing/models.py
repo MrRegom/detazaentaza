@@ -688,6 +688,10 @@ class Encuentro(models.Model):
         return f"{self.titulo} ({timezone.localtime(self.fecha_hora):%d/%m/%Y})"
 
     @property
+    def ya_paso(self) -> bool:
+        return self.fecha_hora <= timezone.now()
+
+    @property
     def confirmadas(self) -> int:
         return self.inscripciones.filter(estado=Inscripcion.Estado.PAGADA).count()
 

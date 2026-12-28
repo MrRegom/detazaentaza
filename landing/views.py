@@ -13,6 +13,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.templatetags.static import static
 from django.urls import reverse
 from django.utils import timezone
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from .forms import (
@@ -389,6 +390,7 @@ def _default_fallback_albums():
     return payload
 
 
+@never_cache
 def landing_view(request):
     try:
         site = SiteConfiguration.get_solo()
