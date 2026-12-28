@@ -39,7 +39,7 @@ else:
     SECRET_KEY = secrets.token_urlsafe(50)
 
 ALLOWED_HOSTS = _csv_env("ALLOWED_HOSTS", "127.0.0.1,localhost")
-for host in (".vercel.app", "127.0.0.1", "localhost"):
+for host in (".detazaentaza.cl", ".vercel.app", "127.0.0.1", "localhost"):
     if host not in ALLOWED_HOSTS:
         ALLOWED_HOSTS.append(host)
 
@@ -47,6 +47,9 @@ CSRF_TRUSTED_ORIGINS = _csv_env(
     "CSRF_TRUSTED_ORIGINS",
     "https://*.vercel.app,http://127.0.0.1:8000,http://localhost:8000",
 )
+for origin in ("https://detazaentaza.cl", "https://*.detazaentaza.cl"):
+    if origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(origin)
 
 CLOUDINARY_URL = os.environ.get("CLOUDINARY_URL", "").strip()
 USE_CLOUDINARY = bool(CLOUDINARY_URL) and not IS_TESTING

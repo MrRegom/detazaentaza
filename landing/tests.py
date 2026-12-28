@@ -360,3 +360,7 @@ class PanelTests(TestCase):
         self.assertEqual(len(fotos), 13)
         for campo in fotos:
             self.assertIn(f"propia-{campo}.jpg", html)
+
+    def test_own_domain_is_accepted(self):
+        for host in ("detazaentaza.cl", "www.detazaentaza.cl"):
+            self.assertEqual(self.client.get(reverse("landing:home"), HTTP_HOST=host).status_code, 200)
