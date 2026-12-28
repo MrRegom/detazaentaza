@@ -11,6 +11,7 @@ from django.db import DatabaseError
 from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404, redirect, render
 from django.templatetags.static import static
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
@@ -491,6 +492,12 @@ def landing_view(request):
         "general_wa_msg": site.wa_general,
     }
     return render(request, "landing/index.html", context)
+
+
+def formulario_vencido(request, reason=""):
+    if request.path.startswith("/panel/"):
+        return redirect(reverse("landing:panel_login") + "?expirada=1")
+    return redirect(request.path)
 
 
 @require_http_methods(["GET", "POST"])

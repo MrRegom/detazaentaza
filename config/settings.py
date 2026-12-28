@@ -184,6 +184,9 @@ CORREO_ACTIVO = bool(EMAIL_HOST_USER and EMAIL_HOST_PASSWORD)
 CRON_SECRET = os.environ.get("CRON_SECRET", "").strip()
 SITE_URL = os.environ.get("SITE_URL", "https://www.detazaentaza.cl").rstrip("/")
 
+# Formulario vencido: volver a cargarlo en vez de mostrar la pantalla amarilla.
+CSRF_FAILURE_VIEW = "landing.views.formulario_vencido"
+
 LOGIN_URL = "landing:panel_login"
 LOGIN_REDIRECT_URL = "landing:panel_dashboard"
 LOGOUT_REDIRECT_URL = "landing:home"

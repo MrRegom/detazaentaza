@@ -16,6 +16,10 @@
       <p>Ingresa con tu cuenta para editar los próximos talleres, fotos y galería.</p>
     </div>
 
+    {% if request.GET.expirada %}
+      <div class="panel-alert panel-alert--error" role="status">La página expiró, ingresa de nuevo.</div>
+    {% endif %}
+
     {% if form.non_field_errors %}
       <div class="panel-alert panel-alert--error">
         {% for error in form.non_field_errors %}{{ error }}{% endfor %}

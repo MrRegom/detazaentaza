@@ -364,3 +364,11 @@ class PanelTests(TestCase):
     def test_own_domain_is_accepted(self):
         for host in ("detazaentaza.cl", "www.detazaentaza.cl"):
             self.assertEqual(self.client.get(reverse("landing:home"), HTTP_HOST=host).status_code, 200)
+
+
+class FormularioVencidoTests(TestCase):
+    def test_vuelve_al_ingreso_en_vez_de_403(self):
+        client = self.client_class(enforce_csrf_checks=True)
+        response = client.post(reverse("landing:panel_login"), {"csrfmiddlewaretoken": "vencido"})
+        self.assertRedirects(response, "/panel/ingresar/?expirada=1")
+        self.assertContains(client.get(response.url), "La página expiró")
