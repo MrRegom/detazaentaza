@@ -3,7 +3,7 @@
 {% block content %}
 {% if p.estado == "espera" %}
   <h1>Quedaste en la lista de espera</h1>
-  <p class="bajada">{{ p.nombre }}, si se libera un cupo para <strong>{{ e.titulo }}</strong> te escribiremos.</p>
+  <p class="bajada">{{ p.nombre }}, te escribiremos cuando haya un cupo para <strong>{{ e.titulo }}</strong>.</p>
 {% elif p.estado == "pagada" %}
   <h1>Tu cupo está confirmado</h1>
   <p class="bajada">{{ p.nombre }}, te esperamos en <strong>{{ e.titulo }}</strong>.</p>

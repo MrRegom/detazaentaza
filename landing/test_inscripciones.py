@@ -10,7 +10,7 @@ from django.utils import timezone
 from openpyxl import load_workbook
 
 from landing.correos import enviar_encuestas_de_manana
-from landing.models import Encuentro, Inscripcion
+from landing.models import Encuentro, Inscripcion, Workshop, sincronizar_encuentro
 
 
 @override_settings(CORREO_ACTIVO=True)
@@ -119,6 +119,69 @@ class InscripcionTests(TestCase):
         self.assertContains(respuesta, "ya pasaron")
         self.assertFalse(Encuentro.objects.filter(titulo="Pasado").exists())
         self.assertIn("no-store", self.client.get(reverse("landing:home"))["Cache-Control"])
+
+    def _taller(self, estado):
+        return Workshop.objects.create(title="Taller Disney", summary="x", status=estado)
+
+    def test_adelanto_con_lista_de_espera_y_luego_inscripcion(self):
+        taller = self._taller("upcoming")
+        home = self.client.get(reverse("landing:home"))
+        self.assertContains(home, reverse("landing:inscribir_taller", args=[taller.pk]))
+        self.client.get(reverse("landing:inscribir_taller", args=[taller.pk]))
+        enc = taller.encuentros.get()
+        url = reverse("landing:inscribirse", args=[enc.pk])
+        self.client.post(url, {"nombre": "Eva", "email": "eva@example.com"})
+        p = enc.inscripciones.get()
+        self.assertEqual((p.estado, p.whatsapp, p.monto), ("espera", "", 0))
+        self.assertIn("lista de espera", mail.outbox[-1].subject)
+
+        # La administradora abre el taller y pone la fecha: aparecen los botones solos.
+        taller.status = "open"
+        taller.save()
+        sincronizar_encuentro(taller, {"fecha_hora": timezone.now() + timedelta(days=5)})
+        self.assertContains(self.client.get(reverse("landing:home")), url)
+        self.client.post(url, {
+            "nombre": "Eva", "email": "eva@example.com", "whatsapp": "912345678",
+            "tipo": "nueva", "acepta_condiciones": "on",
+        })
+        p = enc.inscripciones.get()
+        self.assertEqual((p.estado, p.monto), ("pendiente", 25000))
+
+    def test_guardar_taller_en_agenda_crea_la_inscripcion(self):
+        self._admin()
+        taller = self._taller("open")
+        cuando = (timezone.localtime() + timedelta(days=8)).strftime("%Y-%m-%dT%H:%M")
+        datos = {
+            "title": taller.title, "slot_role": "current", "status": "open", "summary": "x",
+            "placeholder_variant": "current", "order": 1, "is_featured_on_landing": "on",
+            "dates-TOTAL_FORMS": 0, "dates-INITIAL_FORMS": 0,
+            "insc-fecha_hora": cuando, "insc-cupos": 6,
+        }
+        url = reverse("landing:panel_workshop_edit", args=[taller.pk])
+        self.assertContains(self.client.get(url), "Inscripción en línea")
+        self.client.post(url, datos)
+        enc = taller.encuentros.get()
+        self.assertEqual((enc.cupos, enc.titulo, enc.publicado), (6, "Taller Disney", True))
+
+        # Cuando ya pasó, se conserva como historial y la nueva fecha crea otro.
+        Encuentro.objects.filter(pk=enc.pk).update(fecha_hora=timezone.now() - timedelta(days=1))
+        self.client.post(url, datos)
+        self.assertEqual(taller.encuentros.count(), 2)
+
+    def test_tarjeta_agotada_ofrece_lista_de_espera_y_reabre_si_se_libera(self):
+        taller = self._taller("open")
+        enc = sincronizar_encuentro(taller, {"fecha_hora": timezone.now() + timedelta(days=5), "cupos": 1})
+        url = reverse("landing:inscribirse", args=[enc.pk])
+        p = enc.inscripciones.create(nombre="Ana", email="ana@example.com", estado="pagada")
+        home = self.client.get(reverse("landing:home"))
+        self.assertContains(home, "Cupos agotados", count=2)  # etiqueta y detalle
+        self.assertContains(home, f'href="{url}" class="btn btn--primary">Lista de espera')
+
+        p.estado = "cancelada"
+        p.save()
+        home = self.client.get(reverse("landing:home"))
+        self.assertNotContains(home, "Cupos agotados")
+        self.assertContains(home, f'href="{url}" class="btn btn--primary">Inscribirme')
 
     @override_settings(CRON_SECRET="abc")
     def test_tarea_diaria_protegida(self):

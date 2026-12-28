@@ -653,7 +653,12 @@ class Encuentro(models.Model):
 
     titulo = models.CharField("Nombre del encuentro", max_length=140)
     descripcion = models.TextField("Descripción (opcional)", max_length=600, blank=True)
-    fecha_hora = models.DateTimeField("Fecha y hora")
+    taller = models.ForeignKey(
+        Workshop, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="encuentros", verbose_name="Taller de la agenda donde se muestra",
+        help_text="Los botones de inscripción aparecen en la tarjeta de ese taller.",
+    )
+    fecha_hora = models.DateTimeField("Fecha y hora", null=True, blank=True)
     lugar = models.CharField("Lugar", max_length=200, blank=True)
     precio_nueva = models.PositiveIntegerField("Valor participante nueva", default=25000)
     precio_antigua = models.PositiveIntegerField("Valor integrante del Club", default=20000)
@@ -685,11 +690,13 @@ class Encuentro(models.Model):
         ordering = ["-fecha_hora"]
 
     def __str__(self) -> str:
+        if not self.fecha_hora:
+            return f"{self.titulo} (sin fecha)"
         return f"{self.titulo} ({timezone.localtime(self.fecha_hora):%d/%m/%Y})"
 
     @property
     def ya_paso(self) -> bool:
-        return self.fecha_hora <= timezone.now()
+        return bool(self.fecha_hora) and self.fecha_hora <= timezone.now()
 
     @property
     def confirmadas(self) -> int:
@@ -701,8 +708,10 @@ class Encuentro(models.Model):
 
     @property
     def estado_publico(self) -> str:
-        """cerrado, agotado, ultimos o abierto."""
-        if timezone.now() >= (self.cierre or self.fecha_hora) or timezone.now() >= self.fecha_hora:
+        """proximo, cerrado, agotado, ultimos o abierto."""
+        if self.taller and self.taller.status == Workshop.Status.UPCOMING:
+            return "proximo"
+        if not self.fecha_hora or self.ya_paso or (self.cierre and timezone.now() >= self.cierre):
             return "cerrado"
         libres = self.disponibles
         if libres == 0:
@@ -715,6 +724,8 @@ class Encuentro(models.Model):
 
     @property
     def encuesta_abierta(self) -> bool:
+        if not self.fecha_hora:
+            return False
         return bool(self.lista_cafe) and timezone.now() < min(
             self.cafe_cierre or self.fecha_hora, self.fecha_hora
         )
@@ -740,7 +751,7 @@ class Inscripcion(models.Model):
     )
     nombre = models.CharField("Nombre y apellido", max_length=120)
     email = models.EmailField("Correo electrónico")
-    whatsapp = models.CharField("Número de WhatsApp", max_length=20)
+    whatsapp = models.CharField("Número de WhatsApp", max_length=20, blank=True)
     tipo = models.CharField(
         "Tipo de participante", max_length=10, choices=Tipo.choices, default=Tipo.NUEVA
     )
@@ -762,9 +773,38 @@ class Inscripcion(models.Model):
     @property
     def es_antigua_verificada(self) -> bool:
         """Tiene un pago confirmado en otro encuentro con el mismo correo o WhatsApp."""
+        misma = models.Q(email__iexact=self.email)
+        if self.whatsapp:
+            misma |= models.Q(whatsapp=self.whatsapp)
         return (
             Inscripcion.objects.filter(estado=self.Estado.PAGADA)
-            .filter(models.Q(email__iexact=self.email) | models.Q(whatsapp=self.whatsapp))
+            .filter(misma)
             .exclude(encuentro_id=self.encuentro_id)
             .exists()
         )
+
+
+def sincronizar_encuentro(taller: Workshop, datos: dict | None = None) -> Encuentro | None:
+    """Mantiene la inscripción de un taller al día con lo escrito en la Agenda.
+
+    Un encuentro que ya pasó queda como historial: la siguiente fecha crea uno nuevo.
+    """
+    anterior = taller.encuentros.order_by("-pk").first()
+    actual = None if anterior and anterior.ya_paso else anterior
+    if actual is None:
+        hace_falta = (datos or {}).get("fecha_hora") or taller.status == Workshop.Status.UPCOMING
+        if not hace_falta or taller.status == Workshop.Status.DRAFT:
+            return None
+        actual = Encuentro(taller=taller)
+        if anterior:
+            actual.precio_nueva, actual.precio_antigua = anterior.precio_nueva, anterior.precio_antigua
+            actual.cupos = anterior.cupos
+    for campo, valor in (datos or {}).items():
+        if valor is not None or campo in ("fecha_hora", "cierre"):
+            setattr(actual, campo, valor)
+    actual.titulo = taller.title
+    actual.lugar = taller.location_text
+    actual.descripcion = taller.summary[:600]
+    actual.publicado = taller.status != Workshop.Status.DRAFT and taller.is_featured_on_landing
+    actual.save()
+    return actual

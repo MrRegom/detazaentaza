@@ -13,6 +13,7 @@ from .models import Encuentro, Inscripcion, SiteConfiguration
 logger = logging.getLogger(__name__)
 
 ASUNTOS = {
+    "espera": "Estás en la lista de espera · {titulo}",
     "recibida": "Recibimos tu inscripción · {titulo}",
     "confirmada": "¡Tu cupo está confirmado! · {titulo}",
     "encuesta": "¿Qué te preparamos? · {titulo}",
@@ -38,7 +39,9 @@ def enviar(tipo: str, inscripcion: Inscripcion) -> bool:
     bonito = render_to_string(f"inscripciones/correos/{tipo}.html", contexto)
     try:
         send_mail(
-            ASUNTOS[tipo].format(titulo=encuentro.titulo),
+            ASUNTOS["espera" if inscripcion.estado == "espera" else tipo].format(
+                titulo=encuentro.titulo
+            ),
             cuerpo,
             settings.DEFAULT_FROM_EMAIL,
             [inscripcion.email],

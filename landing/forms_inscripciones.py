@@ -4,7 +4,7 @@ import re
 from django import forms
 from django.utils import timezone
 
-from .models import Encuentro, Inscripcion, SiteConfiguration
+from .models import Encuentro, Inscripcion, SiteConfiguration, Workshop
 
 
 def normaliza_whatsapp(valor: str) -> str:
@@ -36,9 +36,15 @@ class InscripcionForm(forms.ModelForm):
         }
         labels = {"acepta_grupo": "Autorizo que me agreguen al grupo del Club Journal de Tecitos."}
 
-    def __init__(self, *args, encuentro, **kwargs):
+    def __init__(self, *args, encuentro, en_espera=False, **kwargs):
         super().__init__(*args, **kwargs)
         self.encuentro = encuentro
+        self.en_espera = en_espera
+        if en_espera:  # la lista de espera solo pide nombre y correo
+            for campo in ("whatsapp", "tipo", "acepta_grupo", "acepta_condiciones"):
+                del self.fields[campo]
+            return
+        self.fields["whatsapp"].required = True
         self.fields["tipo"].choices = [
             (Inscripcion.Tipo.NUEVA, f"Participante nueva · ${encuentro.precio_nueva:,}".replace(",", ".")),
             (Inscripcion.Tipo.ANTIGUA, f"Ya soy parte del Club · ${encuentro.precio_antigua:,}".replace(",", ".")),
@@ -49,11 +55,16 @@ class InscripcionForm(forms.ModelForm):
 
     def clean_email(self):
         email = self.cleaned_data["email"].lower()
-        if (
-            self.encuentro.inscripciones.filter(email__iexact=email)
-            .exclude(estado=Inscripcion.Estado.CANCELADA)
-            .exists()
-        ):
+        previas = self.encuentro.inscripciones.filter(email__iexact=email).exclude(
+            estado=Inscripcion.Estado.CANCELADA
+        )
+        en_lista = previas.filter(estado=Inscripcion.Estado.ESPERA).first()
+        if en_lista and not self.en_espera:
+            # Ya estaba en la lista de espera: se completa esa misma inscripción.
+            self.instance.pk, self.instance.creada = en_lista.pk, en_lista.creada
+            self.instance.token = en_lista.token
+            self.instance._state.adding = False
+        elif previas.exists():
             raise forms.ValidationError(
                 "Ya hay una inscripción con este correo. Revisa tu correo o escríbenos por WhatsApp."
             )
@@ -68,7 +79,7 @@ class EncuentroForm(forms.ModelForm):
     class Meta:
         model = Encuentro
         fields = [
-            "titulo", "descripcion", "fecha_hora", "lugar", "precio_nueva", "precio_antigua",
+            "taller", "titulo", "descripcion", "fecha_hora", "lugar", "precio_nueva", "precio_antigua",
             "cupos", "umbral_ultimos", "cierre", "publicado", "info_previa", "cafe_opciones",
             "cafe_cierre",
         ]
@@ -84,6 +95,10 @@ class EncuentroForm(forms.ModelForm):
     def clean(self):
         datos = super().clean()
         inicio, cierre = datos.get("fecha_hora"), datos.get("cierre")
+        taller = datos.get("taller")
+        proximo = taller and taller.status == Workshop.Status.UPCOMING
+        if datos.get("publicado") and not inicio and not proximo:
+            self.add_error("fecha_hora", "Escribe la fecha para poder mostrarlo en la página.")
         if inicio and datos.get("publicado") and inicio <= timezone.now():
             self.add_error(
                 "fecha_hora",
@@ -115,3 +130,38 @@ class CafeForm(forms.Form):
     def __init__(self, *args, opciones, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["eleccion"].choices = [(o[:80], o[:80]) for o in opciones]
+
+
+class InscripcionTallerForm(forms.Form):
+    """Datos de inscripción en línea dentro del formulario de un taller (Agenda)."""
+
+    fecha_hora = forms.DateTimeField(
+        label="Fecha y hora del encuentro", required=False, widget=_fecha_hora(),
+        help_text="Con esto aparece el botón «Inscribirme» cuando el taller está abierto.",
+    )
+    cupos = forms.IntegerField(label="Cupos", min_value=0, max_value=1000, required=False)
+    precio_nueva = forms.IntegerField(label="Valor participante nueva", min_value=0, required=False)
+    precio_antigua = forms.IntegerField(label="Valor integrante del Club", min_value=0, required=False)
+    cierre = forms.DateTimeField(
+        label="Cierre de inscripciones (opcional)", required=False, widget=_fecha_hora()
+    )
+
+    def __init__(self, *args, taller, **kwargs):
+        previo = taller.encuentros.order_by("-pk").first() if taller.pk else None
+        self.actual = None if previo and previo.ya_paso else previo
+        base = previo or Encuentro()
+        inicial = {c: getattr(base, c) for c in ("cupos", "precio_nueva", "precio_antigua")}
+        if self.actual:
+            for campo in ("fecha_hora", "cierre"):
+                valor = getattr(self.actual, campo)
+                inicial[campo] = timezone.localtime(valor) if valor else None
+        super().__init__(*args, initial=inicial, prefix="insc", **kwargs)
+
+    def clean(self):
+        datos = super().clean()
+        inicio, cierre = datos.get("fecha_hora"), datos.get("cierre")
+        if inicio and inicio <= timezone.now():
+            self.add_error("fecha_hora", "Esta fecha y hora ya pasaron. Elige una futura.")
+        if inicio and cierre and cierre > inicio:
+            self.add_error("cierre", "El cierre no puede ser después de que comience el encuentro.")
+        return datos

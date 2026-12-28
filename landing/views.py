@@ -16,6 +16,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
+from .forms_inscripciones import InscripcionTallerForm
 from .forms import (
     AboutForm,
     MensajesForm,
@@ -39,6 +40,7 @@ from .models import (
     Testimonial,
     Workshop,
     WorkshopDate,
+    sincronizar_encuentro,
 )
 
 # Catalogo aprobado (6 tarjetas equilibradas 3x2, sin "Manualidades & Proyectos creativos")
@@ -474,10 +476,22 @@ def landing_view(request):
     experiencias = [{**e, "image_url": _foto_experiencia(site, e)} for e in experiencias]
 
     try:
-        encuentros = [
-            e for e in Encuentro.objects.filter(publicado=True, fecha_hora__gt=timezone.now())
-            .order_by("fecha_hora")
-        ]
+        encuentros = list(
+            Encuentro.objects.filter(
+                publicado=True, taller__isnull=True, fecha_hora__gt=timezone.now()
+            ).order_by("fecha_hora")
+        )
+        for taller in workshops:
+            if isinstance(taller, Workshop):
+                previo = taller.encuentros.order_by("-pk").first()
+                vigente = previo and previo.publicado and not previo.ya_paso and previo.fecha_hora
+                taller.inscripcion = previo if vigente else None
+                primera = next(iter(taller.dates.all()), None)
+                taller.consulta = (
+                    primera.built_whatsapp_message
+                    if primera
+                    else f"Hola Natali! Quiero consultar por '{taller.title}'."
+                )
     except DatabaseError:
         encuentros = []
 
@@ -560,6 +574,7 @@ def panel_workshop_edit_view(request, pk=None):
     is_new = pk is None
 
     form = WorkshopForm(request.POST or None, request.FILES or None, instance=workshop)
+    inscripcion = InscripcionTallerForm(request.POST or None, taller=workshop)
     formset = WorkshopDateFormSet(
         request.POST or None,
         instance=workshop,
@@ -567,10 +582,11 @@ def panel_workshop_edit_view(request, pk=None):
     )
 
     if request.method == "POST":
-        if form.is_valid() and formset.is_valid():
+        if all([form.is_valid(), formset.is_valid(), inscripcion.is_valid()]):
             saved = form.save()
             formset.instance = saved
             formset.save()
+            sincronizar_encuentro(saved, inscripcion.cleaned_data)
             messages.success(
                 request,
                 "Taller guardado y actualizado en la agenda."
@@ -587,6 +603,7 @@ def panel_workshop_edit_view(request, pk=None):
             "site": site,
             "form": form,
             "formset": formset,
+            "inscripcion": inscripcion,
             "workshop": workshop,
             "is_new": is_new,
             "active_tab": "agenda",
@@ -600,6 +617,7 @@ def panel_workshop_delete_view(request, pk):
     workshop = get_object_or_404(Workshop, pk=pk)
     if request.method == "POST":
         title = workshop.title
+        workshop.encuentros.update(publicado=False)
         workshop.delete()
         messages.success(request, f"Se eliminó '{title}' de la agenda.")
         return redirect("landing:panel_dashboard")

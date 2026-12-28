@@ -506,3 +506,6 @@ html:not(.motion) .carrusel-pausa { display: none; }
 .inscribir li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--rubor); }
 .inscribir span { display: flex; flex-direction: column; }
 .inscribir .boton { margin: 0; }
+.date-botones { display: flex; flex-wrap: wrap; gap: 10px; }
+.date-botones .btn { flex: 1 1 140px; }
+.date-botones .btn--primary { background: var(--tinta); color: var(--papel); }

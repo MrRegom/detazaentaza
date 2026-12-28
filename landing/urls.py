@@ -47,6 +47,7 @@ urlpatterns = [
     path("panel/usuarios/nuevo/", views.panel_user_edit_view, name="panel_user_new"),
     path("panel/usuarios/<int:pk>/", views.panel_user_edit_view, name="panel_user_edit"),
     path("inscripcion/<int:pk>/", ins.inscribirse, name="inscribirse"),
+    path("inscripcion/taller/<int:pk>/", ins.inscribir_taller, name="inscribir_taller"),
     path("inscripcion/lista/<str:token>/", ins.inscripcion_lista, name="inscripcion_lista"),
     path("cafe/<str:token>/", ins.cafe, name="cafe"),
     path("tareas/encuesta-cafe/", ins.tarea_encuesta_cafe, name="tarea_encuesta_cafe"),

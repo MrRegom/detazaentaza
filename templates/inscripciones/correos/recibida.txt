@@ -1,8 +1,8 @@
 {% load landing_tags %}{% autoescape off %}Hola {{ p.nombre }},
 
-Recibimos tu inscripción para "{{ e.titulo }}" ({{ e.fecha_hora|date:"l j \d\e F, H:i" }}).
+Recibimos tu inscripción para "{{ e.titulo }}"{% if e.fecha_hora %} ({{ e.fecha_hora|date:"l j \d\e F, H:i" }}){% endif %}.
 
-{% if p.estado == "espera" %}Los cupos están completos, así que quedaste en la lista de espera. Si se libera un lugar, te escribiremos.{% else %}Tu pago está PENDIENTE: la inscripción todavía no reserva tu cupo.
+{% if p.estado == "espera" %}Quedaste en la lista de espera. Cuando haya un cupo para ti, te escribiremos.{% else %}Tu pago está PENDIENTE: la inscripción todavía no reserva tu cupo.
 El cupo queda confirmado cuando recibamos tu transferencia.
 
 Valor a transferir: {{ p.monto|pesos }}

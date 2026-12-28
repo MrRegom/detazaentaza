@@ -3,16 +3,25 @@
 {% block content %}
 <h1>{{ e.titulo }}</h1>
 {% if e.descripcion %}<div class="bajada">{{ e.descripcion|linebreaks }}</div>{% endif %}
-{% include "inscripciones/_resumen.html" %}
+{% if e.fecha_hora %}{% include "inscripciones/_resumen.html" %}{% endif %}
 
 <p class="estado estado--{{ estado }}">
-  {% if estado == "abierto" %}Inscripciones abiertas · {{ e.disponibles }} cupos disponibles
+  {% if estado == "proximo" %}Muy pronto · anótate en la lista de espera y te avisamos
+  {% elif estado == "abierto" %}Inscripciones abiertas · {{ e.disponibles }} cupos disponibles
   {% elif estado == "ultimos" %}¡Últimos cupos! Quedan {{ e.disponibles }}
   {% elif estado == "agotado" %}Cupos agotados · puedes anotarte en la lista de espera
   {% else %}Inscripciones cerradas{% endif %}
 </p>
 
-{% if form %}
+{% if form.en_espera %}
+  <form method="post" class="tarjeta" novalidate>
+    {% csrf_token %}
+    <label class="campo">Nombre y apellido {{ form.nombre }}<small class="error">{{ form.nombre.errors.0 }}</small></label>
+    <label class="campo">Correo electrónico {{ form.email }}<small class="error">{{ form.email.errors.0 }}</small></label>
+    <div class="trampa" aria-hidden="true">{{ form.sitio_web }}</div>
+    <button type="submit" class="boton">Anotarme en la lista de espera</button>
+  </form>
+{% elif form %}
   <section class="aviso">
     <h2>¿Cómo reservar tu cupo?</h2>
     {{ site.booking_terms|linebreaks }}
@@ -37,7 +46,7 @@
     <small class="error">{{ form.acepta_condiciones.errors.0 }}</small>
 
     <div class="trampa" aria-hidden="true">{{ form.sitio_web }}</div>
-    <button type="submit" class="boton">{% if estado == "agotado" %}Anotarme en la lista de espera{% else %}Inscribirme{% endif %}</button>
+    <button type="submit" class="boton">Inscribirme</button>
   </form>
 {% else %}
   <p><a class="boton" href="{% url 'landing:home' %}">Volver a la página</a></p>

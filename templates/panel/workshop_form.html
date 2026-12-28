@@ -118,9 +118,16 @@
   </section>
 
   <section class="panel-section-card">
+    <h2>Inscripción en línea</h2>
+    <p class="panel-muted">Con estado «Inscripciones abiertas» y una fecha, la tarjeta muestra «Inscribirme» y «Consultar». Con «Próximamente» se muestra como adelanto, con lista de espera.</p>
+    <div class="form-grid">{% for field in inscripcion %}{% include "panel/_campo.html" %}{% endfor %}</div>
+    {% if inscripcion.actual %}<p><a class="panel-btn panel-btn--ghost panel-btn--sm" href="{% url 'landing:panel_encuentro' inscripcion.actual.pk %}">Ver inscritas y lista de espera</a></p>{% endif %}
+  </section>
+
+  <section class="panel-section-card">
     <div class="section-row-head">
       <div>
-        <h2>Fechas y cupos</h2>
+        <h2>Otras fechas (sin inscripción en línea)</h2>
         <p class="panel-muted">Agrega una o varias fechas para este taller. Para talleres por confirmar, elige “Por confirmar (aviso)”.</p>
       </div>
       <button type="button" class="panel-btn panel-btn--ghost panel-btn--sm" data-add-formset="dates">

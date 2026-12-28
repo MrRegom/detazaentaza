@@ -16,7 +16,13 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from . import correos
 from .forms_inscripciones import CafeForm, DatosTransferenciaForm, EncuentroForm, InscripcionForm
-from .models import Encuentro, Inscripcion, SiteConfiguration
+from .models import (
+    Encuentro,
+    Inscripcion,
+    SiteConfiguration,
+    Workshop,
+    sincronizar_encuentro,
+)
 from .views import _staff_required
 
 Estado = Inscripcion.Estado
@@ -26,7 +32,23 @@ def _wa(numero: str, texto: str) -> str:
     return f"https://wa.me/{numero}?text={quote(texto)}"
 
 
+def _valor(encuentro, tipo) -> int:
+    return encuentro.precio_antigua if tipo == Inscripcion.Tipo.ANTIGUA else encuentro.precio_nueva
+
+
 # ---------- público ----------
+
+@never_cache
+@require_GET
+def inscribir_taller(request, pk):
+    """Enlace de la tarjeta de un taller: lleva a su inscripción o lista de espera."""
+    taller = get_object_or_404(
+        Workshop.objects.exclude(status=Workshop.Status.DRAFT), pk=pk, is_featured_on_landing=True
+    )
+    encuentro = sincronizar_encuentro(taller)
+    if encuentro is None:
+        return redirect("landing:home")
+    return redirect("landing:inscribirse", pk=encuentro.pk)
 
 @never_cache
 @require_http_methods(["GET", "POST"])
@@ -35,18 +57,15 @@ def inscribirse(request, pk):
     estado = encuentro.estado_publico
     form = None
     if estado != "cerrado":
-        form = InscripcionForm(request.POST or None, encuentro=encuentro)
+        en_espera = estado in ("agotado", "proximo")
+        form = InscripcionForm(request.POST or None, encuentro=encuentro, en_espera=en_espera)
         if request.method == "POST" and form.is_valid():
             if form.cleaned_data["sitio_web"]:
                 return redirect("landing:home")
             inscripcion = form.save(commit=False)
             inscripcion.encuentro = encuentro
-            inscripcion.monto = (
-                encuentro.precio_antigua
-                if inscripcion.tipo == Inscripcion.Tipo.ANTIGUA
-                else encuentro.precio_nueva
-            )
-            inscripcion.estado = Estado.ESPERA if estado == "agotado" else Estado.PENDIENTE
+            inscripcion.monto = 0 if en_espera else _valor(encuentro, inscripcion.tipo)
+            inscripcion.estado = Estado.ESPERA if en_espera else Estado.PENDIENTE
             inscripcion.save()
             correos.enviar("recibida", inscripcion)
             return redirect("landing:inscripcion_lista", token=inscripcion.token)
@@ -198,6 +217,8 @@ def _filtradas(request, encuentro):
 
 def _enlace_persona(p: Inscripcion) -> str:
     e = p.encuentro
+    if not p.whatsapp:
+        return f"mailto:{p.email}?subject={quote(e.titulo)}"
     nombre = p.nombre.split()[0]
     if p.estado == Estado.PENDIENTE:
         texto = f"Hola {nombre}! Recibimos tu inscripción a '{e.titulo}'. Tu cupo se confirma con la transferencia."
@@ -255,9 +276,9 @@ def panel_persona(request, pk):
         if recien_pagada and e.disponibles == 0:
             messages.error(request, "No quedan cupos. Sube el aforo o deja a la persona en lista de espera.")
             return redirect("landing:panel_encuentro", pk=e.pk)
-        if tipo != p.tipo:
+        if tipo != p.tipo or (not p.monto and estado in (Estado.PENDIENTE, Estado.PAGADA)):
             p.tipo = tipo
-            p.monto = e.precio_antigua if tipo == Inscripcion.Tipo.ANTIGUA else e.precio_nueva
+            p.monto = _valor(e, tipo)
         p.estado = estado
         if recien_pagada:
             p.pagada_en = timezone.now()

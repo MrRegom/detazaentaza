@@ -17,7 +17,7 @@ h2 { font-size: 1.35rem; }
 .datos span { flex: none; width: 70px; color: var(--cafe); }
 .estado { padding: 12px 16px; border-radius: 6px; font-weight: 600; background: #e7f0df; color: #2f4729; }
 .estado--ultimos { background: var(--coral); color: var(--tinta); }
-.estado--agotado, .estado--cerrado { background: var(--rubor); color: var(--tinta); }
+.estado--proximo, .estado--agotado, .estado--cerrado { background: var(--rubor); color: var(--tinta); }
 .aviso { margin: 28px 0; padding: 22px; background: var(--rubor); border-radius: 6px; }
 .aviso p:last-child { margin-bottom: 0; }
 .tarjeta { display: flex; flex-direction: column; gap: 18px; margin: 28px 0; padding: 24px; background: #fffcf8; border-radius: 6px; }

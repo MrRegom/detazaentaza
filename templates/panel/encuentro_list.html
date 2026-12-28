@@ -17,10 +17,11 @@
     <article class="panel-section-card">
       <div class="panel-badges">
         {% if e.ya_paso %}<span class="badge badge--muted">Ya pasó · no se muestra</span>{% elif e.publicado %}<span class="badge badge--open">Visible en la página</span>{% else %}<span class="badge badge--muted">Oculto</span>{% endif %}
+        {% if e.taller %}<span class="badge badge--neutral">En: {{ e.taller.title }}</span>{% endif %}
         <span class="badge badge--neutral">{{ e.confirmadas }} de {{ e.cupos }} cupos pagados</span>
       </div>
       <h2>{{ e.titulo }}</h2>
-      <p class="panel-muted">{{ e.fecha_hora|date:"l j \d\e F Y, H:i" }}</p>
+      <p class="panel-muted">{{ e.fecha_hora|date:"l j \d\e F Y, H:i"|default:"Sin fecha todavía" }}</p>
       <div class="panel-card-actions">
         <a class="panel-btn panel-btn--primary panel-btn--sm" href="{% url 'landing:panel_encuentro' e.pk %}">Ver inscritas</a>
         <a class="panel-btn panel-btn--ghost panel-btn--sm" href="{% url 'landing:panel_encuentro_editar' e.pk %}">Editar</a>
