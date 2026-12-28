@@ -1,0 +1,14 @@
+{% extends "inscripciones/correos/base.html" %}
+{% load landing_tags %}
+{% block titulo %}¿Qué te preparamos?{% endblock %}
+{% block cuerpo %}
+<p style="margin:0 0 16px">Hola {{ p.nombre }}, se acerca <strong>{{ e.titulo }}</strong>.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 22px;border-top:1px solid #e8d9c9">
+<tr><td width="70" style="padding:11px 0;border-bottom:1px solid #e8d9c9;color:#806b5e">Cuándo</td><td style="padding:11px 0;border-bottom:1px solid #e8d9c9">{{ e.fecha_hora|date:"l j \d\e F, H:i" }} h</td></tr>
+{% if e.lugar %}<tr><td style="padding:11px 0;border-bottom:1px solid #e8d9c9;color:#806b5e">Dónde</td><td style="padding:11px 0;border-bottom:1px solid #e8d9c9">{{ e.lugar }}</td></tr>{% endif %}
+</table>
+{% if e.info_previa %}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 22px"><tr><td bgcolor="#f5efe7" style="padding:20px 22px;border-radius:6px">{{ e.info_previa|linebreaksbr }}</td></tr></table>
+{% endif %}
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:26px auto 8px"><tr><td bgcolor="#2c1b17" style="border-radius:3px"><a href="{{ enlace_cafe }}" style="display:inline-block;padding:15px 30px;font:bold 15px 'Helvetica Neue',Helvetica,Arial,sans-serif;color:#f5efe7;text-decoration:none">Elegir mi bebida</a></td></tr></table>
+<p style="margin:14px 0 0;text-align:center;font-size:13px;color:#806b5e">Puedes cambiar tu respuesta {% if e.cafe_cierre %}hasta el {{ e.cafe_cierre|date:"j \d\e F, H:i" }}{% else %}hasta que comience el encuentro{% endif %}.</p>
+{% endblock %}

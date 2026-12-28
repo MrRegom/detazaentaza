@@ -25,21 +25,24 @@ def enviar(tipo: str, inscripcion: Inscripcion) -> bool:
         return False
     encuentro = inscripcion.encuentro
     site = SiteConfiguration.get_solo()
-    cuerpo = render_to_string(
-        f"inscripciones/correos/{tipo}.txt",
-        {
-            "p": inscripcion,
-            "e": encuentro,
-            "site": site,
-            "enlace_cafe": enlace_cafe(inscripcion),
-        },
-    )
+    contexto = {
+        "p": inscripcion,
+        "e": encuentro,
+        "site": site,
+        "enlace_cafe": enlace_cafe(inscripcion),
+        "enlace_wa": f"https://wa.me/{site.whatsapp_number}",
+        "fotos": f"{settings.SITE_URL}/static/img/real",
+        "web": settings.SITE_URL,
+    }
+    cuerpo = render_to_string(f"inscripciones/correos/{tipo}.txt", contexto)
+    bonito = render_to_string(f"inscripciones/correos/{tipo}.html", contexto)
     try:
         send_mail(
             ASUNTOS[tipo].format(titulo=encuentro.titulo),
             cuerpo,
             settings.DEFAULT_FROM_EMAIL,
             [inscripcion.email],
+            html_message=bonito,
         )
     except Exception:  # SMTP puede fallar de muchas formas
         logger.exception("No se pudo enviar el correo %s", tipo)

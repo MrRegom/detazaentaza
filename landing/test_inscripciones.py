@@ -44,6 +44,9 @@ class InscripcionTests(TestCase):
         self.assertEqual((p.estado, p.monto, p.whatsapp), ("pendiente", 25000, "56912345678"))
         self.assertEqual(self.e.disponibles, 1)
         self.assertIn("PENDIENTE", mail.outbox[0].body)
+        html = mail.outbox[0].alternatives[0][0]
+        self.assertIn("Recibimos tu inscripción", html)
+        self.assertIn("$25.000", html)
         gracias = self.client.get(reverse("landing:inscripcion_lista", args=[p.token]))
         self.assertContains(gracias, "25.000")
 
