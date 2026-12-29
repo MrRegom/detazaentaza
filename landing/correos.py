@@ -4,11 +4,18 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.core.mail import send_mail
+from django.db.models import Q
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import Encuentro, Inscripcion, SiteConfiguration
+from .models import (
+    HORAS_RECORDATORIO,
+    HORAS_RESERVA,
+    Encuentro,
+    Inscripcion,
+    SiteConfiguration,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -17,6 +24,8 @@ ASUNTOS = {
     "recibida": "Recibimos tu inscripción · {titulo}",
     "confirmada": "¡Tu cupo está confirmado! · {titulo}",
     "encuesta": "¿Qué te preparamos? · {titulo}",
+    "recordatorio": "Tu cupo te espera: falta el pago · {titulo}",
+    "vencida": "Tu reserva venció · {titulo}",
 }
 
 
@@ -43,6 +52,7 @@ def enviar(tipo: str, inscripcion: Inscripcion) -> bool:
         "fotos": f"{settings.SITE_URL}/static/img/real",
         "web": settings.SITE_URL,
         "portada": url_portada(encuentro),
+        "enlace_inscripcion": settings.SITE_URL + reverse("landing:inscribirse", args=[encuentro.pk]),
     }
     cuerpo = render_to_string(f"inscripciones/correos/{tipo}.txt", contexto)
     bonito = render_to_string(f"inscripciones/correos/{tipo}.html", contexto)
@@ -88,3 +98,31 @@ def enviar_encuestas_de_manana() -> int:
         if encuentro.encuesta_abierta:
             total += enviar_encuesta(encuentro)
     return total
+
+
+def procesar_pagos_pendientes() -> dict:
+    """Recuerda el pago a las 6 y 24 horas y cancela lo que cumplió el plazo."""
+    ahora = timezone.now()
+    pendientes = Inscripcion.objects.filter(
+        Q(encuentro__fecha_hora__isnull=True) | Q(encuentro__fecha_hora__gt=ahora),
+        estado=Inscripcion.Estado.PENDIENTE,
+        vence__isnull=False,
+    ).select_related("encuentro")
+    hechos = {"recordatorios": 0, "canceladas": 0}
+    for p in pendientes:
+        # El filtro por estado evita pisar un pago confirmado mientras corre la tarea.
+        sigue_pendiente = Inscripcion.objects.filter(
+            pk=p.pk, estado=Inscripcion.Estado.PENDIENTE, vence=p.vence
+        )
+        if ahora >= p.vence:
+            if sigue_pendiente.update(estado=Inscripcion.Estado.CANCELADA, vence=None):
+                p.estado = Inscripcion.Estado.CANCELADA
+                enviar("vencida", p)
+                hechos["canceladas"] += 1
+            continue
+        transcurrido = ahora - (p.vence - timedelta(hours=HORAS_RESERVA))
+        toca = sum(transcurrido >= timedelta(hours=h) for h in HORAS_RECORDATORIO)
+        if toca > p.recordatorios and sigue_pendiente.exists() and enviar("recordatorio", p):
+            sigue_pendiente.update(recordatorios=toca)
+            hechos["recordatorios"] += 1
+    return hechos

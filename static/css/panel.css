@@ -613,7 +613,8 @@ body.panel-body {
 .filtros input { flex: 1 1 220px; }
 .persona-cambios select { flex: 1 1 160px; }
 .persona--pagada { border-color: #9db88f; background: #f7faf4; }
-.persona--cancelada { opacity: 0.6; }
+.persona--cancelada { border-style: dashed; }
+.persona--cancelada strong { text-decoration: line-through; }
 .persona .panel-muted { overflow-wrap: anywhere; }
 .conteo { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .conteo li { padding: 0.35rem 0.8rem; border-radius: 999px; background: var(--p-beige); }

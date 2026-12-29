@@ -52,6 +52,7 @@
           <strong>{{ p.nombre }}</strong>
           <p class="panel-muted">{{ p.email }} {% if p.whatsapp %}· +{{ p.whatsapp }} {% endif %}· {{ p.monto|pesos }}{% if p.acepta_grupo %} · quiere entrar al grupo{% endif %}</p>
           {% if p.verificar %}<p class="field-error">Dice ser del Club, pero no tiene pagos anteriores aquí. Verifica.</p>{% endif %}
+          {% if p.estado == "pendiente" and p.vence %}<p class="panel-muted">Cupo reservado hasta el {{ p.vence|date:"j/m H:i" }}.</p>{% endif %}
           {% if p.pedido_cafe %}<p class="panel-muted">Pedido: {{ p.pedido_cafe }}{% if p.cafe_nota %} ({{ p.cafe_nota }}){% endif %}</p>{% endif %}
         </div>
         <a class="panel-btn panel-btn--ghost panel-btn--sm" href="{{ p.enlace_wa }}" target="_blank" rel="noopener noreferrer">{% if p.whatsapp %}WhatsApp{% else %}Correo{% endif %}</a>

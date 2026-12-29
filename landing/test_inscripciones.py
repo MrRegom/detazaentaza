@@ -5,6 +5,7 @@ from io import BytesIO
 
 from django.contrib.auth import get_user_model
 from django.core import mail
+from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -12,7 +13,8 @@ from django.utils import timezone
 from openpyxl import load_workbook
 from PIL import Image
 
-from landing.correos import enviar_encuestas_de_manana
+from landing.correos import enviar_encuestas_de_manana, procesar_pagos_pendientes
+from landing.forms_inscripciones import normaliza_whatsapp
 from landing.models import Encuentro, Inscripcion, Workshop, sincronizar_encuentro
 
 
@@ -45,7 +47,7 @@ class InscripcionTests(TestCase):
         self._inscribir()
         p = Inscripcion.objects.get()
         self.assertEqual((p.estado, p.monto, p.whatsapp), ("pendiente", 25000, "56912345678"))
-        self.assertEqual(self.e.disponibles, 1)
+        self.assertEqual(self.e.disponibles, 0)  # pendiente, pero con el cupo reservado
         self.assertIn("PENDIENTE", mail.outbox[0].body)
         html = mail.outbox[0].alternatives[0][0]
         self.assertIn("Recibimos tu inscripción", html)
@@ -62,13 +64,16 @@ class InscripcionTests(TestCase):
 
     def test_no_supera_aforo_y_pasa_a_lista_de_espera(self):
         self._inscribir()
+        # El plazo de Ana vence y todavía no pasa la tarea: su cupo ya está libre.
+        Inscripcion.objects.update(vence=timezone.now() - timedelta(minutes=1))
         self._inscribir("bea@example.com")
         ana, bea = Inscripcion.objects.order_by("pk")
-        self._admin()
-        self._cambiar(ana, "pagada")
-        self._cambiar(bea, "pagada")
-        bea.refresh_from_db()
         self.assertEqual(bea.estado, "pendiente")
+        self._admin()
+        self._cambiar(bea, "pagada")
+        self._cambiar(ana, "pagada")
+        ana.refresh_from_db()
+        self.assertEqual(ana.estado, "pendiente")
         self.assertEqual(self.e.estado_publico, "agotado")
         self._inscribir("cata@example.com")
         self.assertEqual(Inscripcion.objects.get(email="cata@example.com").estado, "espera")
@@ -251,6 +256,66 @@ class InscripcionTests(TestCase):
             self.client.post(url, {**datos, "insc-foto_correo-clear": "on"})
             enc.refresh_from_db()
             self.assertFalse(enc.foto_correo)
+
+    def test_texto_de_preferencias_y_formato_de_whatsapp(self):
+        for escrito, guardado in (
+            ("912345678", "56912345678"), ("+56 9 1234 5678", "56912345678"), ("+54 9 11 2345 6789", "5491123456789"),
+        ):
+            self.assertEqual(normaliza_whatsapp(escrito), guardado)
+        for malo in ("12345678", "5612345678", "1234567890"):
+            with self.assertRaises(ValidationError):
+                normaliza_whatsapp(malo)
+        self.e.texto_nota = "Avísanos si tomas leche vegetal"
+        self.e.save()
+        p = self.e.inscripciones.create(nombre="Ana", email="ana@example.com", estado="pagada")
+        self.assertContains(
+            self.client.get(reverse("landing:cafe", args=[p.token])), "Avísanos si tomas leche vegetal"
+        )
+
+    def test_pendiente_reserva_cupo_recuerda_y_vence(self):
+        self.e.cupos = 1
+        self.e.save()
+        self._inscribir()
+        ana = Inscripcion.objects.get()
+        self.assertEqual(self.e.estado_publico, "agotado")
+        self._inscribir("bea@example.com")
+        self.assertEqual(Inscripcion.objects.get(email="bea@example.com").estado, "espera")
+
+        def hace(horas):
+            Inscripcion.objects.filter(pk=ana.pk).update(vence=timezone.now() + timedelta(hours=48 - horas))
+
+        mail.outbox.clear()
+        for horas, total in ((5, 0), (7, 1), (8, 1), (25, 2), (30, 2)):
+            hace(horas)
+            procesar_pagos_pendientes()
+            self.assertEqual(len(mail.outbox), total, horas)
+        self.assertIn("falta el pago", mail.outbox[-1].subject)
+
+        hace(49)
+        self.assertEqual(procesar_pagos_pendientes(), {"recordatorios": 0, "canceladas": 1})
+        ana.refresh_from_db()
+        self.assertEqual((ana.estado, self.e.disponibles), ("cancelada", 1))
+        self.assertIn("venció", mail.outbox[-1].subject)
+
+    def test_pago_confirmado_detiene_los_recordatorios(self):
+        self._inscribir()
+        p = Inscripcion.objects.get()
+        self._admin()
+        self._cambiar(p, "pagada")
+        p.refresh_from_db()
+        self.assertIsNone(p.vence)
+        mail.outbox.clear()
+        self.assertEqual(procesar_pagos_pendientes(), {"recordatorios": 0, "canceladas": 0})
+        self._cambiar(p, "pendiente")  # si vuelve a pendiente, el plazo empieza de nuevo
+        p.refresh_from_db()
+        self.assertGreater(p.vence, timezone.now() + timedelta(hours=47))
+
+    @override_settings(CRON_SECRET="abc")
+    def test_tarea_de_pagos_protegida(self):
+        url = reverse("landing:tarea_pagos")
+        self.assertEqual(self.client.get(url).status_code, 403)
+        ok = self.client.get(url, headers={"Authorization": "Bearer abc"})
+        self.assertEqual(ok.json(), {"recordatorios": 0, "canceladas": 0})
 
     @override_settings(CRON_SECRET="abc")
     def test_tarea_diaria_protegida(self):

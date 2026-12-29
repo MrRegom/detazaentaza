@@ -1,0 +1,16 @@
+{% load landing_tags %}{% autoescape off %}Hola {{ p.nombre }},
+
+Aún no vemos tu pago para "{{ e.titulo }}".
+
+Te guardamos el cupo hasta el {{ p.vence|date:"l j \d\e F, H:i" }} h. Después se libera para otra persona.
+
+Valor a transferir: {{ p.monto|pesos }}
+
+{{ site.transfer_data|default:"Escríbenos por WhatsApp para enviarte los datos de transferencia." }}
+
+Envía tu comprobante por WhatsApp al {{ site.whatsapp_display }}.
+
+Si ya realizaste tu transferencia, puedes ignorar este mensaje. Una vez verificado el pago, recibirás tu correo de confirmación.
+
+De Taza en Taza
+{% endautoescape %}

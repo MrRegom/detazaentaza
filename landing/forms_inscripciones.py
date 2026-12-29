@@ -13,12 +13,14 @@ from .models import Encuentro, Inscripcion, SiteConfiguration, Workshop
 
 
 def normaliza_whatsapp(valor: str) -> str:
-    """Deja el número en formato 569XXXXXXXX."""
+    """Deja el número chileno en formato 569XXXXXXXX; de otros países, con su código."""
     numero = re.sub(r"\D", "", valor)
     if len(numero) == 9 and numero.startswith("9"):
         numero = "56" + numero
-    if not 10 <= len(numero) <= 15:
-        raise forms.ValidationError("Revisa el número. Ejemplo: 9 1234 5678")
+    chileno = len(numero) == 11 and numero.startswith("569")
+    extranjero = valor.strip().startswith("+") and not numero.startswith("56") and 10 <= len(numero) <= 15
+    if not (chileno or extranjero):
+        raise forms.ValidationError("Revisa el número. Ejemplo: +56 9 1234 5678")
     return numero
 
 
@@ -87,7 +89,7 @@ class EncuentroForm(forms.ModelForm):
             "taller", "titulo", "descripcion", "fecha_hora", "lugar", "precio_nueva", "precio_antigua",
             "cupos", "umbral_ultimos", "cierre", "publicado", "info_previa", "cafe_opciones",
             "acompanamiento_opciones",
-            "cafe_cierre",
+            "texto_nota", "cafe_cierre",
         ]
         widgets = {
             "descripcion": forms.Textarea(attrs={"rows": 3}),
@@ -132,11 +134,11 @@ class CafeForm(forms.Form):
     acompanamiento = forms.ChoiceField(label="¿Y para acompañar?", widget=forms.RadioSelect)
     nota = forms.CharField(
         label="Algo que debamos saber (opcional)", required=False, max_length=200,
-        help_text="Leche vegetal, alergias, sin azúcar…",
     )
 
-    def __init__(self, *args, opciones, acompanamientos, **kwargs):
+    def __init__(self, *args, opciones, acompanamientos, texto_nota="", **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["nota"].help_text = texto_nota
         for campo, lista in (("eleccion", opciones), ("acompanamiento", acompanamientos)):
             if lista:
                 self.fields[campo].choices = [(o[:80], o[:80]) for o in lista]
@@ -178,6 +180,11 @@ class InscripcionTallerForm(forms.Form):
     info_previa = _texto("info_previa", 7, max_length=1200)
     cafe_opciones = _texto("cafe_opciones", 4)
     acompanamiento_opciones = _texto("acompanamiento_opciones", 4)
+    texto_nota = forms.CharField(
+        label=Encuentro._meta.get_field("texto_nota").verbose_name,
+        help_text=Encuentro._meta.get_field("texto_nota").help_text,
+        required=False, max_length=200, widget=forms.Textarea(attrs={"rows": 3}),
+    )
     foto_correo = forms.ImageField(
         label=Encuentro._meta.get_field("foto_correo").verbose_name,
         help_text=Encuentro._meta.get_field("foto_correo").help_text,
@@ -191,6 +198,7 @@ class InscripcionTallerForm(forms.Form):
         inicial = {c: getattr(base, c) for c in (
             "cupos", "precio_nueva", "precio_antigua",
             "info_previa", "cafe_opciones", "acompanamiento_opciones", "foto_correo",
+            "texto_nota",
         )}
         if self.actual:
             for campo in ("fecha_hora", "cierre"):

@@ -1,0 +1,7 @@
+{% extends "inscripciones/correos/base.html" %}
+{% block titulo %}Tu reserva venció{% endblock %}
+{% block cuerpo %}
+<p style="margin:0 0 16px">Hola {{ p.nombre }}, no alcanzamos a ver tu pago para <strong>{{ e.titulo }}</strong>, así que liberamos el cupo.</p>
+<p style="margin:0 0 16px">Si ya habías transferido, escríbenos y lo revisamos. Si quieres participar, puedes inscribirte de nuevo.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:26px auto 8px"><tr><td bgcolor="#2c1b17" style="border-radius:3px"><a href="{{ enlace_inscripcion }}" style="display:inline-block;padding:15px 30px;font:bold 15px 'Helvetica Neue',Helvetica,Arial,sans-serif;color:#f5efe7;text-decoration:none">Volver a inscribirme</a></td></tr></table>
+{% endblock %}

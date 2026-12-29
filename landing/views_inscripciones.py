@@ -54,21 +54,28 @@ def inscribir_taller(request, pk):
 @require_http_methods(["GET", "POST"])
 def inscribirse(request, pk):
     encuentro = get_object_or_404(Encuentro, pk=pk, publicado=True)
-    estado = encuentro.estado_publico
-    form = None
-    if estado != "cerrado":
-        en_espera = estado in ("agotado", "proximo")
-        form = InscripcionForm(request.POST or None, encuentro=encuentro, en_espera=en_espera)
-        if request.method == "POST" and form.is_valid():
-            if form.cleaned_data["sitio_web"]:
-                return redirect("landing:home")
-            inscripcion = form.save(commit=False)
-            inscripcion.encuentro = encuentro
-            inscripcion.monto = 0 if en_espera else _valor(encuentro, inscripcion.tipo)
-            inscripcion.estado = Estado.ESPERA if en_espera else Estado.PENDIENTE
-            inscripcion.save()
-            correos.enviar("recibida", inscripcion)
-            return redirect("landing:inscripcion_lista", token=inscripcion.token)
+    with transaction.atomic():
+        if request.method == "POST":
+            # Bloquea el encuentro: dos personas a la vez no pueden tomar el último cupo.
+            encuentro = Encuentro.objects.select_for_update().get(pk=pk)
+        estado = encuentro.estado_publico
+        form = inscripcion = None
+        if estado != "cerrado":
+            en_espera = estado in ("agotado", "proximo")
+            form = InscripcionForm(request.POST or None, encuentro=encuentro, en_espera=en_espera)
+            if request.method == "POST" and form.is_valid():
+                if form.cleaned_data["sitio_web"]:
+                    return redirect("landing:home")
+                inscripcion = form.save(commit=False)
+                inscripcion.encuentro = encuentro
+                inscripcion.monto = 0 if en_espera else _valor(encuentro, inscripcion.tipo)
+                inscripcion.estado = Estado.ESPERA if en_espera else Estado.PENDIENTE
+                if not en_espera:
+                    inscripcion.reservar()
+                inscripcion.save()
+    if inscripcion:  # el correo sale con el cupo ya guardado
+        correos.enviar("recibida", inscripcion)
+        return redirect("landing:inscripcion_lista", token=inscripcion.token)
     return render(
         request,
         "inscripciones/inscribirse.html",
@@ -106,6 +113,7 @@ def cafe(request, token):
             request.POST or None,
             opciones=e.lista_cafe,
             acompanamientos=e.lista_acompanamiento,
+            texto_nota=e.texto_nota,
             initial={
                 "eleccion": p.cafe_eleccion,
                 "acompanamiento": p.cafe_acompanamiento,
@@ -126,15 +134,28 @@ def cafe(request, token):
     )
 
 
+def _es_tarea_autorizada(request) -> bool:
+    enviado = request.headers.get("Authorization", "")
+    return bool(settings.CRON_SECRET) and secrets.compare_digest(
+        enviado.encode(), f"Bearer {settings.CRON_SECRET}".encode()
+    )
+
+
 @require_GET
 def tarea_encuesta_cafe(request):
     """La llama Vercel Cron una vez al día."""
-    enviado = request.headers.get("Authorization", "")
-    if not settings.CRON_SECRET or not secrets.compare_digest(
-        enviado.encode(), f"Bearer {settings.CRON_SECRET}".encode()
-    ):
+    if not _es_tarea_autorizada(request):
         return HttpResponse(status=403)
+    correos.procesar_pagos_pendientes()  # respaldo si la tarea de cada hora falla
     return JsonResponse({"enviados": correos.enviar_encuestas_de_manana()})
+
+
+@require_GET
+def tarea_pagos(request):
+    """La llama un servicio externo cada hora (el plan de Vercel solo permite una al día)."""
+    if not _es_tarea_autorizada(request):
+        return HttpResponse(status=403)
+    return JsonResponse(correos.procesar_pagos_pendientes())
 
 
 # ---------- panel ----------
@@ -280,13 +301,19 @@ def panel_persona(request, pk):
     with transaction.atomic():
         # Bloquea el encuentro para que dos confirmaciones a la vez no pasen el aforo.
         e = Encuentro.objects.select_for_update().get(pk=p.encuentro_id)
+        p.refresh_from_db()  # la tarea de pagos pudo cambiarla recién
         recien_pagada = estado == Estado.PAGADA and p.estado != Estado.PAGADA
-        if recien_pagada and e.disponibles == 0:
+        ocupa = estado in (Estado.PAGADA, Estado.PENDIENTE) and estado != p.estado
+        if ocupa and e.libres(excluir=p.pk) == 0:
             messages.error(request, "No quedan cupos. Sube el aforo o deja a la persona en lista de espera.")
             return redirect("landing:panel_encuentro", pk=e.pk)
         if tipo != p.tipo or (not p.monto and estado in (Estado.PENDIENTE, Estado.PAGADA)):
             p.tipo = tipo
             p.monto = _valor(e, tipo)
+        if estado != Estado.PENDIENTE:
+            p.vence = None
+        elif p.estado != Estado.PENDIENTE:
+            p.reservar()
         p.estado = estado
         if recien_pagada:
             p.pagada_en = timezone.now()

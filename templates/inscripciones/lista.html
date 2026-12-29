@@ -14,6 +14,7 @@
 {% else %}
   <h1>Recibimos tu inscripción</h1>
   <p class="bajada">{{ p.nombre }}, falta la transferencia para confirmar tu cupo en <strong>{{ e.titulo }}</strong>.</p>
+  {% if p.vence %}<p class="estado estado--abierto">Te guardamos el cupo hasta el {{ p.vence|date:"l j \d\e F, H:i" }} h.</p>{% endif %}
   <section class="tarjeta">
     <p class="monto"><span>Valor a transferir</span>{{ p.monto|pesos }}</p>
     {% if site.transfer_data %}{{ site.transfer_data|linebreaks }}{% else %}<p>Escríbenos por WhatsApp y te enviamos los datos de transferencia.</p>{% endif %}

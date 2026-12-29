@@ -1,5 +1,6 @@
 """Modelos autogestionables para la landing de De Taza en Taza."""
 import secrets
+from datetime import timedelta
 
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -657,6 +658,16 @@ RECORDATORIOS = (
 )
 
 
+TEXTO_PREFERENCIAS = (
+    "¿Tienes alguna preferencia o requerimiento especial respecto a tu consumo? Cuéntanos aquí."
+)
+
+
+# Una inscripción sin pagar guarda el cupo este tiempo; luego se cancela sola.
+HORAS_RESERVA = 48
+HORAS_RECORDATORIO = (6, 24)
+
+
 class Encuentro(models.Model):
     """Encuentro con inscripción en línea (Club Journal u otros talleres)."""
 
@@ -693,6 +704,11 @@ class Encuentro(models.Model):
         "Acompañamientos de la encuesta (uno por línea)", blank=True, default="", db_default="",
         help_text="Lo que ofrezca la cafetería. Si lo dejas vacío, no se pregunta.",
     )
+    texto_nota = models.CharField(
+        "Texto bajo «Algo que debamos saber»", max_length=200, blank=True,
+        default=TEXTO_PREFERENCIAS, db_default=TEXTO_PREFERENCIAS,
+        help_text="Aparece en la encuesta, debajo del cuadro para escribir.",
+    )
     foto_correo = models.ImageField(
         "Foto de encabezado de los correos", upload_to="correos/", blank=True, null=True,
         help_text="Según la temática. Se recorta al centro, en formato apaisado. "
@@ -722,7 +738,15 @@ class Encuentro(models.Model):
 
     @property
     def disponibles(self) -> int:
-        return max(self.cupos - self.confirmadas, 0)
+        return self.libres()
+
+    def libres(self, excluir: int | None = None) -> int:
+        """Cupos sin pagar ni reservar. `excluir` no cuenta a esa inscripción."""
+        ocupados = self.inscripciones.filter(
+            models.Q(estado=Inscripcion.Estado.PAGADA)
+            | models.Q(estado=Inscripcion.Estado.PENDIENTE, vence__gt=timezone.now())
+        ).exclude(pk=excluir)
+        return max(self.cupos - ocupados.count(), 0)
 
     @property
     def estado_publico(self) -> str:
@@ -784,6 +808,13 @@ class Inscripcion(models.Model):
     cafe_eleccion = models.CharField(max_length=80, blank=True)
     cafe_acompanamiento = models.CharField(max_length=80, blank=True, default="", db_default="")
     cafe_nota = models.CharField(max_length=200, blank=True)
+    vence = models.DateTimeField(null=True, blank=True, editable=False)
+    recordatorios = models.PositiveSmallIntegerField(default=0, db_default=0, editable=False)
+
+    def reservar(self) -> None:
+        """Guarda el cupo y reinicia el plazo de pago."""
+        self.vence = timezone.now() + timedelta(hours=HORAS_RESERVA)
+        self.recordatorios = 0
 
     @property
     def pedido_cafe(self) -> str:
@@ -815,6 +846,7 @@ class Inscripcion(models.Model):
 CONFIGURACION_REPETIBLE = (
     "precio_nueva", "precio_antigua", "cupos", "umbral_ultimos",
     "info_previa", "cafe_opciones", "acompanamiento_opciones", "foto_correo",
+    "texto_nota",
 )
 
 

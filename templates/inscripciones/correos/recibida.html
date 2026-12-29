@@ -11,6 +11,7 @@
 <p style="margin:0 0 16px">Cuando haya un cupo para ti, te escribiremos.</p>
 {% else %}
 <p style="margin:0 0 16px">Tu pago está <strong>pendiente</strong>: el cupo queda confirmado cuando recibamos tu transferencia.</p>
+{% if p.vence %}<p style="margin:0 0 16px">Te lo guardamos hasta el <strong>{{ p.vence|date:"l j \d\e F, H:i" }} h</strong>. Si para entonces no está el pago, la inscripción se cancela sola.</p>{% endif %}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 22px"><tr><td bgcolor="#f5efe7" style="padding:20px 22px;border-radius:6px"><span style="color:#806b5e">Valor a transferir</span><br><span style="font:bold 32px Georgia,'Times New Roman',serif">{{ p.monto|pesos }}</span><br><br>{% if site.transfer_data %}{{ site.transfer_data|linebreaksbr }}{% else %}Escríbenos y te enviamos los datos de transferencia.{% endif %}</td></tr></table>
 <table role="presentation" cellpadding="0" cellspacing="0" style="margin:26px auto 8px"><tr><td bgcolor="#2c1b17" style="border-radius:3px"><a href="{{ enlace_wa }}" style="display:inline-block;padding:15px 30px;font:bold 15px 'Helvetica Neue',Helvetica,Arial,sans-serif;color:#f5efe7;text-decoration:none">Enviar comprobante por WhatsApp</a></td></tr></table>
 <div style="margin-top:26px;font-size:13px;color:#806b5e">{{ site.booking_terms|linebreaks }}</div>
