@@ -37,11 +37,14 @@ class InscripcionForm(forms.ModelForm):
         fields = ["nombre", "email", "whatsapp", "tipo", "acepta_grupo"]
         widgets = {
             "nombre": forms.TextInput(attrs={"autocomplete": "name"}),
-            "email": forms.EmailInput(attrs={"autocomplete": "email"}),
-            "whatsapp": forms.TextInput(attrs={"autocomplete": "tel", "inputmode": "tel"}),
+            "email": forms.EmailInput(attrs={"autocomplete": "email", "placeholder": "nombre@correo.cl"}),
+            "whatsapp": forms.TextInput(
+                attrs={"type": "tel", "autocomplete": "tel", "inputmode": "tel", "placeholder": "1234 5678"}
+            ),
             "tipo": forms.RadioSelect,
         }
         labels = {"acepta_grupo": "Autorizo que me agreguen al grupo del Club Journal de Tecitos."}
+        error_messages = {"email": {"invalid": "Revisa el correo. Ejemplo: nombre@correo.cl"}}
 
     def __init__(self, *args, encuentro, en_espera=False, **kwargs):
         super().__init__(*args, **kwargs)
@@ -58,7 +61,11 @@ class InscripcionForm(forms.ModelForm):
         ]
 
     def clean_whatsapp(self):
-        return normaliza_whatsapp(self.cleaned_data["whatsapp"])
+        valor = self.cleaned_data["whatsapp"]
+        # El formulario ya muestra "+56 9": con 8 dígitos se completa solo.
+        if re.fullmatch(r"(\s*\d){8}\s*", valor):
+            valor = "569" + valor
+        return normaliza_whatsapp(valor)
 
     def clean_email(self):
         email = self.cleaned_data["email"].lower()

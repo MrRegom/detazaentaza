@@ -28,7 +28,16 @@ fieldset { display: flex; flex-direction: column; gap: 10px; margin: 0; padding:
 legend { padding: 0 0 8px; font-weight: 600; }
 .casilla { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; }
 .casilla input { flex: none; width: 20px; height: 20px; margin: 3px 0 0; accent-color: var(--tinta); }
-input:focus-visible, .boton:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
+.telefono { display: flex; align-items: stretch; }
+.prefijo { display: flex; align-items: center; padding: 0 12px; border: 1px solid #cbb9a8; border-right: 0; border-radius: 4px 0 0 4px; background: var(--rubor); white-space: nowrap; }
+.telefono input { flex: 1; min-width: 0; border-radius: 0 4px 4px 0; }
+.telefono--otro .prefijo { display: none; }
+.telefono--otro input { border-radius: 4px; }
+.campo input[aria-invalid="true"] { border-color: #9c2f1f; }
+.condiciones { margin-top: -8px; }
+.condiciones summary { cursor: pointer; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.condiciones p { margin: 10px 0 0; color: var(--cafe); font-size: 0.95rem; }
+input:focus-visible, summary:focus-visible, .boton:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
 .nota { color: var(--cafe); font-size: 0.92rem; font-weight: 400; }
 .error { color: #9c2f1f; font-weight: 600; font-size: 0.9rem; }
 .error:empty { display: none; }

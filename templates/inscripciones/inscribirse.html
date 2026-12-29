@@ -32,7 +32,7 @@
     {% if form.errors %}<p class="error" role="alert">Revisa los datos marcados.</p>{% endif %}
     <label class="campo">Nombre y apellido {{ form.nombre }}<small class="error">{{ form.nombre.errors.0 }}</small></label>
     <label class="campo">Correo electrónico {{ form.email }}<small class="error">{{ form.email.errors.0 }}</small></label>
-    <label class="campo">Tu WhatsApp (ejemplo: +56 9 1234 5678) {{ form.whatsapp }}<small class="error">{{ form.whatsapp.errors.0 }}</small></label>
+    <label class="campo">Tu WhatsApp <span class="telefono"><span class="prefijo">+56 9</span>{{ form.whatsapp }}</span><small class="nota">Escribe los 8 números. Si es de otro país, empieza con +.</small><small class="error">{{ form.whatsapp.errors.0 }}</small></label>
     <p class="nota">Al ingresar tu número de WhatsApp, podrás formar parte del grupo del Club Journal de Tecitos, donde compartimos información de nuestros próximos encuentros y acceso anticipado a los cupos.</p>
     <label class="casilla">{{ form.acepta_grupo }} <span>{{ form.acepta_grupo.label }}</span></label>
 
@@ -44,6 +44,10 @@
 
     <label class="casilla">{{ form.acepta_condiciones }} <span>{{ form.acepta_condiciones.label }}</span></label>
     <small class="error">{{ form.acepta_condiciones.errors.0 }}</small>
+    <details class="condiciones">
+      <summary>Leer las condiciones de reserva y asistencia</summary>
+      {{ site.booking_terms|linebreaks }}
+    </details>
 
     <div class="trampa" aria-hidden="true">{{ form.sitio_web }}</div>
     <button type="submit" class="boton">Inscribirme</button>

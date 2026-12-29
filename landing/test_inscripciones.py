@@ -14,7 +14,7 @@ from openpyxl import load_workbook
 from PIL import Image
 
 from landing.correos import enviar_encuestas_de_manana, procesar_pagos_pendientes
-from landing.forms_inscripciones import normaliza_whatsapp
+from landing.forms_inscripciones import InscripcionForm, normaliza_whatsapp
 from landing.models import (
     Encuentro,
     Inscripcion,
@@ -262,6 +262,18 @@ class InscripcionTests(TestCase):
             self.client.post(url, {**datos, "insc-foto_correo-clear": "on"})
             enc.refresh_from_db()
             self.assertFalse(enc.foto_correo)
+
+    def test_formulario_completa_el_prefijo_y_revisa_el_correo(self):
+        datos = {
+            "nombre": "Eva", "email": "eva@correo", "whatsapp": "1234 5678",
+            "tipo": "nueva", "acepta_condiciones": "on",
+        }
+        form = InscripcionForm(datos, encuentro=self.e)
+        self.assertFalse(form.is_valid())
+        self.assertIn("email", form.errors)
+        form = InscripcionForm({**datos, "email": "eva@correo.cl"}, encuentro=self.e)
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data["whatsapp"], "56912345678")
 
     def test_texto_de_preferencias_y_formato_de_whatsapp(self):
         for escrito, guardado in (
