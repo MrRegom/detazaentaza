@@ -183,6 +183,41 @@ class InscripcionTests(TestCase):
         self.assertNotContains(home, "Cupos agotados")
         self.assertContains(home, f'href="{url}" class="btn btn--primary">Inscribirme')
 
+    def test_confirmacion_lleva_recordatorios_y_encuesta_con_acompanamiento(self):
+        self.e.acompanamiento_opciones = "Kuchen\nGalleta"
+        self.e.save()
+        self._inscribir()
+        p = Inscripcion.objects.get()
+        self._admin()
+        self._cambiar(p, "pagada")
+        self.assertIn("Intercambio de tecitos", mail.outbox[-1].body)
+        url = reverse("landing:cafe", args=[p.token])
+        self.assertContains(self.client.get(url), "¿Y para acompañar?")
+        self.client.post(url, {"eleccion": "Capuccino", "acompanamiento": "Kuchen"})
+        p.refresh_from_db()
+        self.assertEqual(p.pedido_cafe, "Capuccino + Kuchen")
+        self.assertContains(self.client.get(reverse("landing:panel_encuentro", args=[self.e.pk])), "Para acompañar")
+
+    def test_duplicar_taller_copia_la_configuracion_sin_fecha(self):
+        self._admin()
+        taller = self._taller("open")
+        sincronizar_encuentro(taller, {
+            "fecha_hora": timezone.now() + timedelta(days=5), "cupos": 7,
+            "info_previa": "Trae tu taza", "acompanamiento_opciones": "Kuchen",
+        })
+        url = reverse("landing:panel_workshop_duplicate", args=[taller.pk])
+        self.assertEqual(self.client.get(url).status_code, 405)
+        self.client.post(url)
+        copia = Workshop.objects.get(title="Taller Disney (copia)")
+        enc = copia.encuentros.get()
+        self.assertEqual(
+            (copia.status, enc.fecha_hora, enc.cupos, enc.info_previa, enc.acompanamiento_opciones, enc.publicado),
+            ("draft", None, 7, "Trae tu taza", "Kuchen", False),
+        )
+        self.assertContains(self.client.get(reverse("landing:panel_workshop_edit", args=[copia.pk])), "Trae tu taza")
+        self.client.post(reverse("landing:panel_workshop_delete", args=[copia.pk]))
+        self.assertEqual(Encuentro.objects.filter(titulo__contains="(copia)").count(), 0)
+
     @override_settings(CRON_SECRET="abc")
     def test_tarea_diaria_protegida(self):
         url = reverse("landing:tarea_encuesta_cafe")

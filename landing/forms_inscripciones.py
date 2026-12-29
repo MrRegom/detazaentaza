@@ -81,12 +81,14 @@ class EncuentroForm(forms.ModelForm):
         fields = [
             "taller", "titulo", "descripcion", "fecha_hora", "lugar", "precio_nueva", "precio_antigua",
             "cupos", "umbral_ultimos", "cierre", "publicado", "info_previa", "cafe_opciones",
+            "acompanamiento_opciones",
             "cafe_cierre",
         ]
         widgets = {
             "descripcion": forms.Textarea(attrs={"rows": 3}),
             "info_previa": forms.Textarea(attrs={"rows": 4}),
             "cafe_opciones": forms.Textarea(attrs={"rows": 4}),
+            "acompanamiento_opciones": forms.Textarea(attrs={"rows": 4}),
             "fecha_hora": _fecha_hora(),
             "cierre": _fecha_hora(),
             "cafe_cierre": _fecha_hora(),
@@ -122,14 +124,28 @@ class DatosTransferenciaForm(forms.ModelForm):
 
 class CafeForm(forms.Form):
     eleccion = forms.ChoiceField(label="¿Qué te preparamos?", widget=forms.RadioSelect)
+    acompanamiento = forms.ChoiceField(label="¿Y para acompañar?", widget=forms.RadioSelect)
     nota = forms.CharField(
         label="Algo que debamos saber (opcional)", required=False, max_length=200,
         help_text="Leche vegetal, alergias, sin azúcar…",
     )
 
-    def __init__(self, *args, opciones, **kwargs):
+    def __init__(self, *args, opciones, acompanamientos, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["eleccion"].choices = [(o[:80], o[:80]) for o in opciones]
+        for campo, lista in (("eleccion", opciones), ("acompanamiento", acompanamientos)):
+            if lista:
+                self.fields[campo].choices = [(o[:80], o[:80]) for o in lista]
+            else:
+                del self.fields[campo]
+
+
+def _texto(campo, filas, **extra):
+    """Campo de texto con el mismo nombre y ayuda que en el modelo."""
+    original = Encuentro._meta.get_field(campo)
+    return forms.CharField(
+        label=original.verbose_name, help_text=original.help_text, required=False,
+        widget=forms.Textarea(attrs={"rows": filas}), **extra,
+    )
 
 
 class InscripcionTallerForm(forms.Form):
@@ -145,12 +161,18 @@ class InscripcionTallerForm(forms.Form):
     cierre = forms.DateTimeField(
         label="Cierre de inscripciones (opcional)", required=False, widget=_fecha_hora()
     )
+    info_previa = _texto("info_previa", 7, max_length=1200)
+    cafe_opciones = _texto("cafe_opciones", 4)
+    acompanamiento_opciones = _texto("acompanamiento_opciones", 4)
 
     def __init__(self, *args, taller, **kwargs):
         previo = taller.encuentros.order_by("-pk").first() if taller.pk else None
         self.actual = None if previo and previo.ya_paso else previo
         base = previo or Encuentro()
-        inicial = {c: getattr(base, c) for c in ("cupos", "precio_nueva", "precio_antigua")}
+        inicial = {c: getattr(base, c) for c in (
+            "cupos", "precio_nueva", "precio_antigua",
+            "info_previa", "cafe_opciones", "acompanamiento_opciones",
+        )}
         if self.actual:
             for campo in ("fecha_hora", "cierre"):
                 valor = getattr(self.actual, campo)

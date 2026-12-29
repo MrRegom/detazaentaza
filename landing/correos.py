@@ -60,7 +60,7 @@ def enlace_cafe(inscripcion: Inscripcion) -> str:
 def enviar_encuesta(encuentro: Encuentro) -> int:
     """Manda la encuesta a las confirmadas que aún no responden."""
     pendientes = encuentro.inscripciones.filter(
-        estado=Inscripcion.Estado.PAGADA, cafe_eleccion=""
+        estado=Inscripcion.Estado.PAGADA, cafe_eleccion="", cafe_acompanamiento=""
     )
     enviados = sum(enviar("encuesta", p) for p in pendientes)
     if enviados:

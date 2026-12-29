@@ -3,8 +3,11 @@
 ¡Recibimos tu pago! Tu cupo para "{{ e.titulo }}" está confirmado.
 
 Fecha: {{ e.fecha_hora|date:"l j \d\e F, H:i" }}{% if e.lugar %}
-Lugar: {{ e.lugar }}{% endif %}
+Lugar: {{ e.lugar }}{% endif %}{% if e.info_previa %}
 
-Nos vemos,
+Recordatorios importantes:
+{{ e.info_previa }}{% endif %}
+
+¡Nos vemos pronto para compartir una linda pausa creativa en torno al té!
 De Taza en Taza
 {% endautoescape %}

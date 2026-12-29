@@ -63,6 +63,9 @@
             <a href="{% url 'landing:panel_workshop_edit' workshop.pk %}" class="panel-btn panel-btn--primary panel-btn--sm">
               Editar y cambiar foto
             </a>
+            <form method="post" action="{% url 'landing:panel_workshop_duplicate' workshop.pk %}">{% csrf_token %}
+              <button class="panel-btn panel-btn--ghost panel-btn--sm">Duplicar</button>
+            </form>
             <a href="{% url 'landing:panel_workshop_delete' workshop.pk %}" class="panel-btn panel-btn--ghost panel-btn--sm panel-btn--danger">
               Eliminar
             </a>

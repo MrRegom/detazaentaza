@@ -40,7 +40,7 @@ from .models import (
     Testimonial,
     Workshop,
     WorkshopDate,
-    sincronizar_encuentro,
+    duplicar_taller, sincronizar_encuentro,
 )
 
 # Catalogo aprobado (6 tarjetas equilibradas 3x2, sin "Manualidades & Proyectos creativos")
@@ -586,7 +586,7 @@ def panel_workshop_edit_view(request, pk=None):
             saved = form.save()
             formset.instance = saved
             formset.save()
-            sincronizar_encuentro(saved, inscripcion.cleaned_data)
+            sincronizar_encuentro(saved, inscripcion.cleaned_data, cambiado=inscripcion.has_changed())
             messages.success(
                 request,
                 "Taller guardado y actualizado en la agenda."
@@ -612,11 +612,23 @@ def panel_workshop_edit_view(request, pk=None):
 
 
 @_staff_required
+@require_http_methods(["POST"])
+def panel_workshop_duplicate_view(request, pk):
+    copia = duplicar_taller(get_object_or_404(Workshop, pk=pk))
+    messages.success(
+        request,
+        "Copia creada en borrador. Cambia lo que varíe, pon la fecha y el estado, y guarda.",
+    )
+    return redirect("landing:panel_workshop_edit", pk=copia.pk)
+
+
+@_staff_required
 @require_http_methods(["GET", "POST"])
 def panel_workshop_delete_view(request, pk):
     workshop = get_object_or_404(Workshop, pk=pk)
     if request.method == "POST":
         title = workshop.title
+        workshop.encuentros.filter(fecha_hora__isnull=True, inscripciones__isnull=True).delete()
         workshop.encuentros.update(publicado=False)
         workshop.delete()
         messages.success(request, f"Se eliminó '{title}' de la agenda.")

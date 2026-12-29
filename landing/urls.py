@@ -22,6 +22,11 @@ urlpatterns = [
         views.panel_workshop_delete_view,
         name="panel_workshop_delete",
     ),
+    path(
+        "panel/talleres/<int:pk>/duplicar/",
+        views.panel_workshop_duplicate_view,
+        name="panel_workshop_duplicate",
+    ),
     path("panel/galeria/", views.panel_album_list_view, name="panel_album_list"),
     path("panel/galeria/nuevo/", views.panel_album_edit_view, name="panel_album_new"),
     path(

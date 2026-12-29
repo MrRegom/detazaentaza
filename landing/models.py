@@ -648,6 +648,15 @@ class Testimonial(models.Model):
         return f"{label}: {self.quote[:45]}"
 
 
+RECORDATORIOS = (
+    "• Tu Journal: si es tu primera vez, recibirás tu libretita en el encuentro. "
+    "Si ya eres parte del Club, recuerda traer tu journal.\n"
+    "• Intercambio de tecitos: trae 2 o más tecitos para compartir e intercambiar con la comunidad.\n"
+    "• Consumo en la cafetería: un día antes del encuentro recibirás por correo una breve encuesta "
+    "para coordinar tu bebestible y acompañamiento."
+)
+
+
 class Encuentro(models.Model):
     """Encuentro con inscripción en línea (Club Journal u otros talleres)."""
 
@@ -672,13 +681,17 @@ class Encuentro(models.Model):
     )
     publicado = models.BooleanField("Visible en la página", default=False)
     info_previa = models.TextField(
-        "Información antes del encuentro", max_length=1200, blank=True,
-        help_text="Cómo llegar, qué llevar, etc. Va en el correo de la encuesta.",
+        "Recordatorios importantes", max_length=1200, blank=True, default=RECORDATORIOS,
+        help_text="Van en el correo de confirmación de cupo. Cámbialos según el encuentro.",
     )
     cafe_opciones = models.TextField(
-        "Opciones de café (una por línea)", blank=True,
+        "Bebestibles de la encuesta (uno por línea)", blank=True,
         default="Café de grano\nCapuccino\nTé o infusión\nNada, gracias",
-        help_text="Si lo dejas vacío, no se hace encuesta.",
+        help_text="Según la cafetería. Si lo dejas vacío, no se pregunta.",
+    )
+    acompanamiento_opciones = models.TextField(
+        "Acompañamientos de la encuesta (uno por línea)", blank=True, default="", db_default="",
+        help_text="Lo que ofrezca la cafetería. Si lo dejas vacío, no se pregunta.",
     )
     cafe_cierre = models.DateTimeField(
         "Plazo para responder la encuesta (opcional)", null=True, blank=True,
@@ -723,10 +736,14 @@ class Encuentro(models.Model):
         return [l.strip() for l in self.cafe_opciones.splitlines() if l.strip()]
 
     @property
+    def lista_acompanamiento(self) -> list[str]:
+        return [l.strip() for l in self.acompanamiento_opciones.splitlines() if l.strip()]
+
+    @property
     def encuesta_abierta(self) -> bool:
         if not self.fecha_hora:
             return False
-        return bool(self.lista_cafe) and timezone.now() < min(
+        return bool(self.lista_cafe or self.lista_acompanamiento) and timezone.now() < min(
             self.cafe_cierre or self.fecha_hora, self.fecha_hora
         )
 
@@ -760,7 +777,12 @@ class Inscripcion(models.Model):
     monto = models.PositiveIntegerField("Valor a pagar", default=0)
     token = models.CharField(max_length=40, unique=True, default=_nuevo_token, editable=False)
     cafe_eleccion = models.CharField(max_length=80, blank=True)
+    cafe_acompanamiento = models.CharField(max_length=80, blank=True, default="", db_default="")
     cafe_nota = models.CharField(max_length=200, blank=True)
+
+    @property
+    def pedido_cafe(self) -> str:
+        return " + ".join(x for x in (self.cafe_eleccion, self.cafe_acompanamiento) if x)
     creada = models.DateTimeField(auto_now_add=True)
     pagada_en = models.DateTimeField(null=True, blank=True)
 
@@ -784,7 +806,35 @@ class Inscripcion(models.Model):
         )
 
 
-def sincronizar_encuentro(taller: Workshop, datos: dict | None = None) -> Encuentro | None:
+# Lo que se conserva al repetir un taller, ya sea con una fecha nueva o al duplicarlo.
+CONFIGURACION_REPETIBLE = (
+    "precio_nueva", "precio_antigua", "cupos", "umbral_ultimos",
+    "info_previa", "cafe_opciones", "acompanamiento_opciones",
+)
+
+
+def duplicar_taller(taller: Workshop) -> Workshop:
+    """Copia un taller con su configuración, en borrador y sin fecha."""
+    origen = taller.encuentros.order_by("-pk").first()
+    copia = Workshop.objects.get(pk=taller.pk)
+    copia.pk = None
+    copia._state.adding = True
+    copia.slug = ""
+    copia.title = f"{taller.title[:132]} (copia)"
+    copia.status = Workshop.Status.DRAFT
+    copia.save()
+    if origen:
+        Encuentro.objects.create(
+            taller=copia, titulo=copia.title, lugar=copia.location_text,
+            descripcion=copia.summary[:600],
+            **{campo: getattr(origen, campo) for campo in CONFIGURACION_REPETIBLE},
+        )
+    return copia
+
+
+def sincronizar_encuentro(
+    taller: Workshop, datos: dict | None = None, *, cambiado: bool = False
+) -> Encuentro | None:
     """Mantiene la inscripción de un taller al día con lo escrito en la Agenda.
 
     Un encuentro que ya pasó queda como historial: la siguiente fecha crea uno nuevo.
@@ -793,12 +843,13 @@ def sincronizar_encuentro(taller: Workshop, datos: dict | None = None) -> Encuen
     actual = None if anterior and anterior.ya_paso else anterior
     if actual is None:
         hace_falta = (datos or {}).get("fecha_hora") or taller.status == Workshop.Status.UPCOMING
-        if not hace_falta or taller.status == Workshop.Status.DRAFT:
+        # Si ella cambió algo de la inscripción se guarda, aunque todavía no haya fecha.
+        if not (hace_falta or cambiado):
             return None
         actual = Encuentro(taller=taller)
         if anterior:
-            actual.precio_nueva, actual.precio_antigua = anterior.precio_nueva, anterior.precio_antigua
-            actual.cupos = anterior.cupos
+            for campo in CONFIGURACION_REPETIBLE:
+                setattr(actual, campo, getattr(anterior, campo))
     for campo, valor in (datos or {}).items():
         if valor is not None or campo in ("fecha_hora", "cierre"):
             setattr(actual, campo, valor)

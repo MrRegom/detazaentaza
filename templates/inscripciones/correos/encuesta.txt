@@ -1,9 +1,7 @@
 {% autoescape off %}Hola {{ p.nombre }},
 
 Se acerca "{{ e.titulo }}" ({{ e.fecha_hora|date:"l j \d\e F, H:i" }}).{% if e.lugar %}
-Lugar: {{ e.lugar }}{% endif %}{% if e.info_previa %}
-
-{{ e.info_previa }}{% endif %}
+Lugar: {{ e.lugar }}{% endif %}
 
 Cuéntanos qué te preparamos:
 {{ enlace_cafe }}

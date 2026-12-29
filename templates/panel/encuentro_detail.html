@@ -24,10 +24,11 @@
 
 {% if encuentro.publicado %}<p class="panel-bloque"><a class="panel-link-quiet" href="{% url 'landing:inscribirse' encuentro.pk %}" target="_blank" rel="noopener">Ver el formulario de inscripción ↗</a></p>{% endif %}
 
-{% if encuentro.lista_cafe %}
+{% if encuentro.lista_cafe or encuentro.lista_acompanamiento %}
 <section class="panel-section-card panel-bloque">
   <h2>Encuesta de café</h2>
-  {% if cafe %}<ul class="conteo">{% for opcion, n in cafe %}<li><strong>{{ n }}</strong> {{ opcion }}</li>{% endfor %}</ul>{% else %}<p class="panel-muted">Aún no hay respuestas.</p>{% endif %}
+  {% if cafe %}<ul class="conteo">{% for opcion, n in cafe %}<li><strong>{{ n }}</strong> {{ opcion }}</li>{% endfor %}</ul>{% elif not acompanamientos %}<p class="panel-muted">Aún no hay respuestas.</p>{% endif %}
+  {% if acompanamientos %}<p class="panel-muted">Para acompañar:</p><ul class="conteo">{% for opcion, n in acompanamientos %}<li><strong>{{ n }}</strong> {{ opcion }}</li>{% endfor %}</ul>{% endif %}
   {% if sin_respuesta %}<p class="panel-muted">Sin responder: {{ sin_respuesta|join:", " }}.</p>{% endif %}
   <form method="post" action="{% url 'landing:panel_encuesta' encuentro.pk %}">{% csrf_token %}
     <button class="panel-btn panel-btn--ghost panel-btn--sm">Enviar por correo a quienes faltan</button>
@@ -51,7 +52,7 @@
           <strong>{{ p.nombre }}</strong>
           <p class="panel-muted">{{ p.email }} {% if p.whatsapp %}· +{{ p.whatsapp }} {% endif %}· {{ p.monto|pesos }}{% if p.acepta_grupo %} · quiere entrar al grupo{% endif %}</p>
           {% if p.verificar %}<p class="field-error">Dice ser del Club, pero no tiene pagos anteriores aquí. Verifica.</p>{% endif %}
-          {% if p.cafe_eleccion %}<p class="panel-muted">Café: {{ p.cafe_eleccion }}{% if p.cafe_nota %} ({{ p.cafe_nota }}){% endif %}</p>{% endif %}
+          {% if p.pedido_cafe %}<p class="panel-muted">Pedido: {{ p.pedido_cafe }}{% if p.cafe_nota %} ({{ p.cafe_nota }}){% endif %}</p>{% endif %}
         </div>
         <a class="panel-btn panel-btn--ghost panel-btn--sm" href="{{ p.enlace_wa }}" target="_blank" rel="noopener noreferrer">{% if p.whatsapp %}WhatsApp{% else %}Correo{% endif %}</a>
       </div>

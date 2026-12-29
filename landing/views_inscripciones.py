@@ -105,12 +105,18 @@ def cafe(request, token):
         form = CafeForm(
             request.POST or None,
             opciones=e.lista_cafe,
-            initial={"eleccion": p.cafe_eleccion, "nota": p.cafe_nota},
+            acompanamientos=e.lista_acompanamiento,
+            initial={
+                "eleccion": p.cafe_eleccion,
+                "acompanamiento": p.cafe_acompanamiento,
+                "nota": p.cafe_nota,
+            },
         )
         if request.method == "POST" and form.is_valid():
-            p.cafe_eleccion = form.cleaned_data["eleccion"]
+            p.cafe_eleccion = form.cleaned_data.get("eleccion", "")
+            p.cafe_acompanamiento = form.cleaned_data.get("acompanamiento", "")
             p.cafe_nota = form.cleaned_data["nota"]
-            p.save(update_fields=["cafe_eleccion", "cafe_nota"])
+            p.save(update_fields=["cafe_eleccion", "cafe_acompanamiento", "cafe_nota"])
             messages.success(request, "¡Gracias! Guardamos tu respuesta.")
             return redirect("landing:cafe", token=token)
     return render(
@@ -238,6 +244,7 @@ def panel_encuentro(request, pk):
     cuenta = Counter(p.estado for p in todas)
     confirmadas = [p for p in todas if p.estado == Estado.PAGADA]
     cafe = Counter(p.cafe_eleccion for p in confirmadas if p.cafe_eleccion)
+    acompanamientos = Counter(p.cafe_acompanamiento for p in confirmadas if p.cafe_acompanamiento)
     personas = list(_filtradas(request, encuentro))
     for p in personas:
         p.enlace_wa = _enlace_persona(p)
@@ -253,7 +260,8 @@ def panel_encuentro(request, pk):
             pendientes=cuenta[Estado.PENDIENTE],
             espera=cuenta[Estado.ESPERA],
             cafe=cafe.most_common(),
-            sin_respuesta=[p.nombre for p in confirmadas if not p.cafe_eleccion],
+            acompanamientos=acompanamientos.most_common(),
+            sin_respuesta=[p.nombre for p in confirmadas if not p.pedido_cafe],
             estados=Estado.choices,
             tipos=Inscripcion.Tipo.choices,
             filtro=request.GET,
@@ -317,13 +325,14 @@ def panel_excel(request, pk):
     hoja.title = "Inscripciones"
     titulos = [
         "Nombre", "Correo", "WhatsApp", "Tipo", "Estado", "Valor", "Grupo WhatsApp",
-        "Café", "Nota", "Inscrita", "Pagada",
+        "Bebestible", "Acompañamiento", "Nota", "Inscrita", "Pagada",
     ]
     hoja.append(titulos)
     for p in _filtradas(request, encuentro):
         hoja.append([
             p.nombre, p.email, p.whatsapp, p.get_tipo_display(), p.get_estado_display(), p.monto,
-            "Sí" if p.acepta_grupo else "No", p.cafe_eleccion, p.cafe_nota,
+            "Sí" if p.acepta_grupo else "No", p.cafe_eleccion,
+            p.cafe_acompanamiento, p.cafe_nota,
             timezone.localtime(p.creada).strftime("%d/%m/%Y %H:%M"),
             timezone.localtime(p.pagada_en).strftime("%d/%m/%Y %H:%M") if p.pagada_en else "",
         ])
