@@ -17,9 +17,11 @@ CONDICIONES_RESERVA = (
 )
 
 
+# La frase con el día y la hora es fija; en el panel se edita lo que sigue.
+FRASE_PLAZO = "Te lo guardamos hasta el {fecha} h."
 AVISO_PLAZO = (
-    "Te lo guardamos hasta el {fecha} h. Si para entonces no se confirma el pago, "
-    "la inscripción se cancelará automáticamente.\n¡Esperamos verte pronto!"
+    "Si para entonces no se confirma el pago, la inscripción se cancelará automáticamente."
+    "\n¡Esperamos verte pronto!"
 )
 
 
@@ -327,7 +329,7 @@ class SiteConfiguration(models.Model):
     )
     correo_plazo = models.TextField(
         "Aviso del plazo para pagar", max_length=600,
-        help_text="Va en el correo de inscripción. Escribe {fecha} donde quieres que aparezcan el día y la hora.",
+        help_text="En el correo va después de «Te lo guardamos hasta el (día y hora)», que se pone solo.",
         default=AVISO_PLAZO, db_default=AVISO_PLAZO,
     )
     horas_reserva = models.PositiveSmallIntegerField(

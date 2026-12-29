@@ -14,6 +14,7 @@ from django.utils.safestring import mark_safe
 
 from .avisos import avisar
 from .models import (
+    FRASE_PLAZO,
     Encuentro,
     Inscripcion,
     SiteConfiguration,
@@ -40,11 +41,12 @@ def url_portada(encuentro: Encuentro) -> str:
 
 
 def aviso_plazo(texto: str, vence) -> tuple[str, str]:
-    """El texto del panel con la fecha puesta, en texto simple y en HTML."""
-    fecha = f"{date_format(timezone.localtime(vence), r'l j \d\e F \a \l\a\s H:i')}"
-    con_negrita = escape(texto).replace("{fecha} h", format_html("<strong>{} h</strong>", fecha))
-    con_negrita = con_negrita.replace("{fecha}", format_html("<strong>{}</strong>", fecha))
-    return texto.replace("{fecha}", fecha), mark_safe(linebreaks(con_negrita))
+    """La frase fija con la fecha más el texto del panel, en texto simple y en HTML."""
+    fecha = date_format(timezone.localtime(vence), r'l j \d\e F \a \l\a\s H:i')
+    resto = texto.removeprefix(FRASE_PLAZO).strip()
+    simple = f"{FRASE_PLAZO.format(fecha=fecha)} {resto}".strip()
+    fija = format_html("Te lo guardamos hasta el <strong>{} h</strong>.", fecha)
+    return simple, mark_safe(linebreaks(f"{fija} {escape(resto)}".strip()))
 
 
 def enviar(tipo: str, inscripcion: Inscripcion) -> bool:
