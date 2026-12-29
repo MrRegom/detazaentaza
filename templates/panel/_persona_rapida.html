@@ -1,0 +1,13 @@
+{% load landing_tags %}
+<article class="rapida persona--{{ p.estado }}">
+  <div class="rapida-datos">
+    <strong>{{ p.nombre }}</strong>
+    <p class="panel-muted">{{ p.encuentro.titulo }}{% if p.monto %} · {{ p.monto|pesos }}{% endif %}</p>
+    <p class="panel-muted">{% if p.estado == "pendiente" %}{% if p.vence %}Reservado hasta el {{ p.vence|date:"j/m H:i" }}{% else %}Pendiente, sin plazo{% endif %}{% else %}{{ p.get_estado_display }}{% endif %}</p>
+  </div>
+  <div class="rapida-acciones">
+    {% if p.estado == "pendiente" %}{% include "panel/_marcar_pagada.html" %}{% endif %}
+    <a class="panel-btn panel-btn--ghost panel-btn--sm" href="{{ p.enlace_wa }}" target="_blank" rel="noopener noreferrer">{% if p.whatsapp %}WhatsApp{% else %}Correo{% endif %}</a>
+    <a class="panel-link-quiet" href="{% url 'landing:panel_encuentro' p.encuentro_id %}">Ver</a>
+  </div>
+</article>

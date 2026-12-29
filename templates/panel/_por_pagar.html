@@ -1,0 +1,4 @@
+<section class="panel-section-card panel-bloque">
+  <h2>Pagos por confirmar{% if por_pagar %} <span class="contador">{{ por_pagar|length }}</span>{% endif %}</h2>
+  {% for p in por_pagar %}{% include "panel/_persona_rapida.html" %}{% empty %}<p class="panel-muted">No hay pagos pendientes.</p>{% endfor %}
+</section>

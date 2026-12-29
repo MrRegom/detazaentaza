@@ -1,6 +1,12 @@
 {% extends "inscripciones/base.html" %}
+{% load landing_tags %}
 {% block title %}{{ e.titulo }}{% endblock %}
 {% block content %}
+{% if e.taller.cover_image %}
+  <img class="afiche" src="{{ e.taller.cover_image.url|liviana:900 }}" alt="{{ e.taller.display_alt }}">
+{% elif e.foto_correo %}
+  <img class="afiche" src="{{ e.foto_correo.url|liviana:900 }}" alt="">
+{% endif %}
 <h1>{{ e.titulo }}</h1>
 {% if e.descripcion %}<div class="bajada">{{ e.descripcion|linebreaks }}</div>{% endif %}
 {% if e.fecha_hora %}{% include "inscripciones/_resumen.html" %}{% endif %}
@@ -27,6 +33,7 @@
     {{ site.booking_terms|linebreaks }}
   </section>
 
+  {% include "inscripciones/_pasos.html" with paso=1 %}
   <form method="post" class="tarjeta" novalidate>
     {% csrf_token %}
     {% if form.errors %}<p class="error" role="alert">Revisa los datos marcados.</p>{% endif %}

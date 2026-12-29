@@ -261,18 +261,18 @@ FULL_EXPERIENCE_ITEMS = [
 BOOKING_STEPS = [
     {
         "number": "1",
-        "title": "Elige tu experiencia",
-        "text": "Un próximo taller y su fecha, o una experiencia para tu grupo.",
+        "title": "Elige tu fecha",
+        "text": "Mira los próximos talleres y sus cupos. Para tu grupo, arma tu encuentro y cotiza.",
     },
     {
         "number": "2",
-        "title": "Escríbeme",
-        "text": "Por WhatsApp o Instagram, el mensaje ya va listo con lo que elegiste.",
+        "title": "Inscríbete",
+        "text": "Deja tus datos en línea. Tu cupo queda reservado y te llegan los datos para transferir.",
     },
     {
         "number": "3",
-        "title": "Reservamos tu fecha",
-        "text": "Te confirmo cupo, horario y todo lo que necesitas saber.",
+        "title": "Confirmamos tu cupo",
+        "text": "Envía tu comprobante y recibirás un correo con la confirmación.",
     },
 ]
 
@@ -495,7 +495,10 @@ def landing_view(request):
     except DatabaseError:
         encuentros = []
 
+    con_fecha = [t.inscripcion for t in workshops if getattr(t, "inscripcion", None)] + encuentros
+    abiertos = [e for e in con_fecha if e.estado_publico in ("abierto", "ultimos", "agotado")]
     context = {
+        "proxima": min(abiertos, key=lambda e: e.fecha_hora, default=None),
         "encuentros": encuentros,
         "site": site,
         "workshops": workshops,
@@ -547,21 +550,25 @@ def panel_logout_view(request):
     return redirect("landing:home")
 
 
+def _resumen_inscripciones() -> dict:
+    # Import local: views_inscripciones ya importa este módulo.
+    from .views_inscripciones import pagos_por_confirmar, proximo_encuentro
+
+    return {"por_pagar": pagos_por_confirmar(), "proximo": proximo_encuentro()}
+
+
 @_staff_required
 def panel_dashboard_view(request):
     site = SiteConfiguration.get_solo()
     workshops = Workshop.objects.prefetch_related("dates").order_by("order", "-updated_at")
-    albums_count = PastWorkshopAlbum.objects.count()
-    testimonials_count = Testimonial.objects.filter(is_published=True).count()
     return render(
         request,
         "panel/dashboard.html",
         {
             "site": site,
             "workshops": workshops,
-            "albums_count": albums_count,
-            "testimonials_count": testimonials_count,
             "active_tab": "agenda",
+            **_resumen_inscripciones(),
         },
     )
 

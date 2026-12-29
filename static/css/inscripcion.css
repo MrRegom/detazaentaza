@@ -47,3 +47,10 @@ input:focus-visible, summary:focus-visible, .boton:focus-visible { outline: 3px 
 .monto { font: 600 2.2rem "Fraunces", Georgia, serif; }
 .monto span { font: 400 0.95rem "Figtree", sans-serif; }
 .trampa { position: absolute; left: -9999px; }
+.afiche { display: block; width: 100%; max-height: 440px; object-fit: contain; margin-bottom: 24px; background: var(--rubor); border-radius: 12px; }
+.pasos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 28px 0 0; padding: 0; list-style: none; counter-reset: paso; }
+.pasos li { counter-increment: paso; padding-top: 10px; border-top: 3px solid var(--rubor); color: var(--cafe); font-size: 0.9rem; }
+.pasos li::before { content: counter(paso) ". "; }
+.pasos li[aria-current] { border-color: var(--coral); color: var(--tinta); font-weight: 600; }
+.pasos + h1 { margin-top: 24px; }
+.datos { margin-top: 16px; }

@@ -252,7 +252,7 @@
   if (mover && document.documentElement.classList.contains("reducido")) {
     mover.hidden = false;
     mover.textContent = conMovimiento ? "Pausar animaciones" : "✿ Ver con animaciones";
-    if (conMovimiento) document.querySelector("[data-nav]").appendChild(mover);
+    document.querySelector("[data-nav]").appendChild(mover);
     mover.addEventListener("click", function () {
       try { localStorage.setItem("movimiento", conMovimiento ? "no" : "si"); } catch (e) {}
       location.href = location.pathname;
@@ -289,7 +289,8 @@
     var titulos = ".section h2, .integral h2, .arma h2, .cierre h2, .club-texto h2, .propuestas h2";
     document.querySelectorAll(titulos).forEach(function (h) { n = 0; parte(h); });
     marca(titulos, "titulo");
-    marca(".workshop-media, .album-frame, .retrato img", "foto");
+    marca(".album-frame, .retrato img", "foto");
+    marca(".boleto", "boleto");
     marca(".steps-list li, .integral li, .club-texto p, .about-copy p, .contacto-datos > div", "sube");
     var vigia = new IntersectionObserver(function (entradas) {
       entradas.forEach(function (e) {
@@ -304,7 +305,7 @@
 
   /* Inclinación con brillo (solo con mouse). */
   if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
-    document.querySelectorAll(".workshop-media, .album-frame, .mensaje").forEach(function (el) {
+    document.querySelectorAll(".album-frame, .mensaje").forEach(function (el) {
       el.dataset.inclina = "";
       el.addEventListener("pointermove", function (e) {
         var r = el.getBoundingClientRect();

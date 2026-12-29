@@ -1,0 +1,7 @@
+<form method="post" action="{% url 'landing:panel_persona' p.pk %}" data-confirma="¿Confirmar el pago de {{ p.nombre }}? Se le enviará el correo de confirmación.">
+  {% csrf_token %}
+  <input type="hidden" name="estado" value="pagada">
+  <input type="hidden" name="tipo" value="{{ p.tipo }}">
+  <input type="hidden" name="volver" value="{{ request.get_full_path }}">
+  <button class="panel-btn panel-btn--primary panel-btn--sm">Marcar pagada</button>
+</form>

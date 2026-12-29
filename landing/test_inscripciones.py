@@ -334,6 +334,21 @@ class InscripcionTests(TestCase):
         p.reservar()
         self.assertEqual(p.vence - p.reservado_en, timedelta(hours=3))
 
+    def test_marcar_pagada_desde_el_panel_y_buscar(self):
+        self.client.force_login(get_user_model().objects.create_user("n2", password="x", is_staff=True))
+        p = self.e.inscripciones.create(nombre="Rosa Vidal", email="rosa@example.com", monto=25000)
+        inicio = reverse("landing:panel_dashboard")
+        self.assertContains(self.client.get(inicio), "Rosa Vidal")
+        lista = reverse("landing:panel_encuentros")
+        self.assertContains(self.client.get(lista, {"q": "rosa"}), "Marcar pagada")
+        url = reverse("landing:panel_persona", args=[p.pk])
+        datos = {"estado": "pagada", "tipo": "nueva", "volver": inicio}
+        self.assertRedirects(self.client.post(url, datos), inicio)
+        p.refresh_from_db()
+        self.assertEqual(p.estado, "pagada")
+        fuera = self.client.post(url, {**datos, "volver": "//otro.sitio/x"})
+        self.assertRedirects(fuera, reverse("landing:panel_encuentro", args=[self.e.pk]))
+
     def test_pago_confirmado_detiene_los_recordatorios(self):
         self._inscribir()
         p = Inscripcion.objects.get()

@@ -12,6 +12,20 @@
 {% if not correo_activo %}<div class="panel-alert panel-alert--error panel-bloque">Los correos automáticos todavía no están configurados. Las inscripciones funcionan igual.</div>{% endif %}
 {% if not site.transfer_data %}<div class="panel-alert panel-alert--error panel-bloque">Falta escribir los datos para transferir (abajo).</div>{% endif %}
 
+<form method="get" class="filtros" role="search">
+  <input type="search" name="q" value="{{ q }}" placeholder="Buscar persona por nombre, correo o número" aria-label="Buscar persona">
+  <button class="panel-btn panel-btn--ghost panel-btn--sm">Buscar</button>
+</form>
+
+{% if q %}
+<section class="panel-section-card panel-bloque">
+  <h2>Resultados para «{{ q }}»</h2>
+  {% for p in halladas %}{% include "panel/_persona_rapida.html" %}{% empty %}<p class="panel-muted">No encontramos a nadie con eso.</p>{% endfor %}
+</section>
+{% else %}
+{% include "panel/_por_pagar.html" %}
+{% endif %}
+
 <div class="panel-form-layout">
   {% for e in encuentros %}
     <article class="panel-section-card">

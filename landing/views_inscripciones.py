@@ -7,10 +7,12 @@ from urllib.parse import quote
 from django.conf import settings
 from django.contrib import messages
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import F, Q
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
@@ -166,6 +168,35 @@ def tarea_pagos(request):
 
 # ---------- panel ----------
 
+def pagos_por_confirmar() -> list:
+    """Pendientes de encuentros que aún no comienzan; primero las que vencen antes."""
+    pendientes = list(
+        Inscripcion.objects.filter(
+            Q(encuentro__fecha_hora__isnull=True) | Q(encuentro__fecha_hora__gt=timezone.now()),
+            estado=Estado.PENDIENTE,
+        )
+        .select_related("encuentro")
+        .order_by(F("vence").asc(nulls_last=True), "creada")
+    )
+    for p in pendientes:
+        p.enlace_wa = _enlace_persona(p)
+    return pendientes
+
+
+def proximo_encuentro():
+    """El encuentro publicado más cercano, con sus cuentas para la portada del panel."""
+    e = (
+        Encuentro.objects.filter(publicado=True, fecha_hora__gt=timezone.now())
+        .order_by("fecha_hora")
+        .first()
+    )
+    if e:
+        cuenta = Counter(e.inscripciones.values_list("estado", flat=True))
+        e.pagadas, e.pendientes = cuenta[Estado.PAGADA], cuenta[Estado.PENDIENTE]
+        e.en_espera = cuenta[Estado.ESPERA]
+    return e
+
+
 def _contexto(**extra):
     return {
         "site": SiteConfiguration.get_solo(),
@@ -194,10 +225,25 @@ def panel_encuentros(request):
             else "Datos de transferencia y condiciones guardados.",
         )
         return redirect("landing:panel_encuentros")
+    q = request.GET.get("q", "").strip()
+    halladas = []
+    if q:
+        halladas = list(
+            Inscripcion.objects.filter(
+                Q(nombre__icontains=q) | Q(email__icontains=q) | Q(whatsapp__icontains=q)
+            )
+            .select_related("encuentro")
+            .order_by("-creada")[:30]
+        )
+        for p in halladas:
+            p.enlace_wa = _enlace_persona(p)
     return render(
         request,
         "panel/encuentro_list.html",
-        _contexto(encuentros=Encuentro.objects.all(), datos=datos, plazos=plazos),
+        _contexto(
+            encuentros=Encuentro.objects.all(), datos=datos, plazos=plazos,
+            q=q, halladas=halladas, por_pagar=pagos_por_confirmar(),
+        ),
     )
 
 
@@ -314,6 +360,10 @@ def panel_persona(request, pk):
     tipo = request.POST.get("tipo")
     if estado not in Estado.values or tipo not in Inscripcion.Tipo.values:
         return HttpResponse(status=400)
+    # Desde la portada del panel o la búsqueda se vuelve ahí mismo.
+    volver = request.POST.get("volver", "")
+    if not (volver.startswith("/panel/") and url_has_allowed_host_and_scheme(volver, None)):
+        volver = reverse("landing:panel_encuentro", args=[p.encuentro_id])
     with transaction.atomic():
         # Bloquea el encuentro para que dos confirmaciones a la vez no pasen el aforo.
         e = Encuentro.objects.select_for_update().get(pk=p.encuentro_id)
@@ -322,7 +372,7 @@ def panel_persona(request, pk):
         ocupa = estado in (Estado.PAGADA, Estado.PENDIENTE) and estado != p.estado
         if ocupa and e.libres(excluir=p.pk) == 0:
             messages.error(request, "No quedan cupos. Sube el aforo o deja a la persona en lista de espera.")
-            return redirect("landing:panel_encuentro", pk=e.pk)
+            return redirect(volver)
         if tipo != p.tipo or (not p.monto and estado in (Estado.PENDIENTE, Estado.PAGADA)):
             p.tipo = tipo
             p.monto = _valor(e, tipo)
@@ -340,7 +390,7 @@ def panel_persona(request, pk):
         messages.success(request, f"{p.nombre}: cupo confirmado y correo enviado.")
     else:
         messages.success(request, f"{p.nombre}: cupo confirmado. No se envió correo, avísale por WhatsApp.")
-    return redirect("landing:panel_encuentro", pk=p.encuentro_id)
+    return redirect(volver)
 
 
 @_staff_required

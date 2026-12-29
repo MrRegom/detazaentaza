@@ -9,6 +9,7 @@
     {% if site.logo_image %}<img src="{{ site.logo_image.url }}" alt="" width="62" height="62">{% else %}<img src="{% static 'img/real/logo.webp' %}" alt="" width="62" height="62">{% endif %}
   </a>
   <div class="barra-acciones">
+    <a class="etiqueta etiqueta--agenda" href="#agenda"><span class="etiqueta-papel"><span class="etiqueta-texto">Agenda</span></span></a>
     <a class="etiqueta" href="{{ cotiza }}" target="_blank" rel="noopener noreferrer">
       <span class="etiqueta-papel"><span class="etiqueta-script">Cotiza</span> <span class="etiqueta-texto">tu encuentro</span></span>
     </a>
@@ -18,9 +19,9 @@
 
 <nav class="site-nav" id="nav-principal" aria-label="Navegación principal" data-nav>
   <a href="#inicio">Inicio</a>
+  <a href="#agenda">Agenda</a>
   <a href="#club">Club Journal</a>
   <a href="#experiencias">Experiencias privadas</a>
-  <a href="#agenda">Agenda</a>
   <a href="#galeria">Galería</a>
   <a href="#sobre-mi">Sobre mí</a>
   <a href="#contacto">Contacto</a>
@@ -43,26 +44,32 @@
           <svg class="vapor" viewBox="0 0 160 20" aria-hidden="true"><path d="M2 12C22 2 40 2 58 11s36 9 52 0 30-9 48-2" pathLength="1"/></svg>
           <p class="bajada">En De Taza en Taza creamos experiencias donde el té, la creatividad y el autocuidado se encuentran. Diseñamos encuentros para compartir, crear, conectar y regalarse una pausa de la rutina.</p>
           <div class="acciones">
-            <a class="boton" href="#experiencias">Descubre las experiencias</a>
+            <a class="boton" href="#agenda">Ver próximas fechas</a>
             <a class="enlace" href="{{ cotiza }}" target="_blank" rel="noopener noreferrer">Cotiza tu encuentro</a>
           </div>
+          {% if proxima %}
+          <a class="proxima" href="#agenda">
+            <span class="proxima-punto" aria-hidden="true"></span>
+            <span>Próximo taller: <strong>{{ proxima.fecha_hora|date:"l j \d\e F" }}</strong> · {% if proxima.disponibles %}{{ proxima.disponibles }} cupos{% else %}lista de espera{% endif %}</span>
+          </a>
+          {% endif %}
           <a class="autora" href="#sobre-mi">
-            <img src="{% if site.founder_image %}{{ site.founder_image.url }}{% else %}{% static 'img/real/founder-natali.jpg' %}{% endif %}" alt="" width="52" height="52">
+            <img src="{% if site.founder_image %}{{ site.founder_image.url|liviana:800 }}{% else %}{% static 'img/real/founder-natali.jpg' %}{% endif %}" alt="" width="52" height="52">
             <span><strong>Natali Carcey</strong>Fundadora y facilitadora</span>
           </a>
         </div>
 
         <div class="marco">
           <figure class="capa">
-            <img src="{% if site.hero_image %}{{ site.hero_image.url }}{% else %}{% static 'img/real/exp-degustaciones.jpg' %}{% endif %}" alt="Manos armando un journal junto a una taza de té y flores" fetchpriority="high">
+            <img src="{% if site.hero_image %}{{ site.hero_image.url|liviana:1600 }}{% else %}{% static 'img/real/exp-degustaciones.jpg' %}{% endif %}" alt="Manos armando un journal junto a una taza de té y flores" fetchpriority="high">
             <figcaption><h2>Pequeños rituales, <em>grandes momentos.</em></h2><p>Té · Creatividad · Autocuidado</p></figcaption>
           </figure>
           <figure class="capa">
-            <img src="{% if site.photo_cover_2 %}{{ site.photo_cover_2.url }}{% else %}{% static 'img/real/portada-mesa.jpg' %}{% endif %}" alt="Mesa preparada con mantel vichy, bolsas de regalo y materiales" loading="lazy">
+            <img src="{% if site.photo_cover_2 %}{{ site.photo_cover_2.url|liviana:1600 }}{% else %}{% static 'img/real/portada-mesa.jpg' %}{% endif %}" alt="Mesa preparada con mantel vichy, bolsas de regalo y materiales" loading="lazy">
             <figcaption><h2>La mesa <em>ya está puesta.</em></h2><p>Materiales y detalles preparados para cada sesión.</p></figcaption>
           </figure>
           <figure class="capa">
-            <img{% if not site.photo_cover_3 %} class="foco-bajo"{% endif %} src="{% if site.photo_cover_3 %}{{ site.photo_cover_3.url }}{% else %}{% static 'img/real/portada-grupo.jpg' %}{% endif %}" alt="Participantes mostrando sus journals terminados en una mesa larga" loading="lazy">
+            <img{% if not site.photo_cover_3 %} class="foco-bajo"{% endif %} src="{% if site.photo_cover_3 %}{{ site.photo_cover_3.url|liviana:1600 }}{% else %}{% static 'img/real/portada-grupo.jpg' %}{% endif %}" alt="Participantes mostrando sus journals terminados en una mesa larga" loading="lazy">
             <figcaption><h2>Solo trae ganas <em>de una pausa.</em></h2><p>Sin experiencia previa.</p><a class="boton boton--claro" href="{{ cotiza }}" target="_blank" rel="noopener noreferrer">Reserva tu lugar</a></figcaption>
           </figure>
         </div>
@@ -73,22 +80,63 @@
     <div>{% for vez in "12" %}<span>Té</span><span>Journaling creativo</span><span>Scrapbook</span><span>Degustaciones</span><span>Celebraciones</span>{% endfor %}</div>
   </div></div>
 
+  <!-- AGENDA AUTOGESTIONABLE: PROXIMOS TALLERES -->
+  <section class="section agenda" id="agenda">
+    <div class="container">
+      <div class="section-head">
+        <h2>Próximos <em>talleres</em></h2>
+        <p class="section-lead">Elige tu fecha, inscríbete en línea y confirma tu cupo con la transferencia.</p>
+      </div>
+
+      {% if workshops or encuentros %}
+        <div class="boletos">
+          {% for workshop in workshops %}
+            {% include "landing/partials/workshop_card.html" with workshop=workshop site=site %}
+          {% endfor %}
+          {% for e in encuentros %}{% with estado=e.estado_publico %}
+            <article class="boleto boleto--suelto">
+              <div class="boleto-cuerpo">
+                <h3 class="workshop-title">{{ e.titulo }}</h3>
+                {% if e.descripcion %}<p class="workshop-summary">{{ e.descripcion }}</p>{% endif %}
+                {% if e.lugar %}<p class="workshop-lugar"><strong>Lugar:</strong> {{ e.lugar }}</p>{% endif %}
+              </div>
+              <div class="boleto-talon">
+                <p class="fecha"><span class="fecha-semana">{{ e.fecha_hora|date:"l" }}</span><span class="fecha-dia">{{ e.fecha_hora|date:"j" }}</span><span class="fecha-mes">{{ e.fecha_hora|date:"F" }}</span><span class="fecha-hora">{{ e.fecha_hora|date:"H:i" }} h</span></p>
+                <div class="workshop-dates">
+                  {% if estado == "abierto" or estado == "ultimos" %}{% include "landing/partials/cupos.html" %}{% endif %}
+                  <span class="date-subtitle date-subtitle--cupos">{% if estado == "abierto" %}{{ e.disponibles }} cupos disponibles{% elif estado == "ultimos" %}¡Últimos cupos! Quedan {{ e.disponibles }}{% elif estado == "agotado" %}Cupos agotados{% else %}Inscripciones cerradas{% endif %}</span>
+                  {% if estado != "cerrado" %}<div class="date-botones"><a href="{% url 'landing:inscribirse' e.pk %}" class="btn btn--primary">{% if estado == "agotado" %}Lista de espera{% else %}Inscribirme{% endif %}</a></div>{% endif %}
+                </div>
+              </div>
+            </article>
+          {% endwith %}{% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-panel">
+          <h3>Estamos preparando las próximas fechas</h3>
+          <p>Escríbenos por WhatsApp para enterarte antes de que se abran nuevos cupos.</p>
+          <a href="{% wa_url site.whatsapp_number site.wa_proximos %}" target="_blank" rel="noopener noreferrer" class="btn btn--primary">Consultar por WhatsApp</a>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
   <section class="propuestas" id="propuestas">
     <h2>Experiencias para compartir, <em>crear y conectar.</em></h2>
     <p class="section-lead">Desde encuentros en torno al té hasta celebraciones diseñadas a tu medida. Cada propuesta nace de una idea y toma forma cuidando cada detalle.</p>
     <div class="abanico">
       <a href="#club">
-        <img src="{% if site.photo_card_club %}{{ site.photo_card_club.url }}{% else %}{% static 'img/real/exp-club.jpg' %}{% endif %}" alt="" loading="lazy">
+        <img src="{% if site.photo_card_club %}{{ site.photo_card_club.url|liviana:800 }}{% else %}{% static 'img/real/exp-club.jpg' %}{% endif %}" alt="" loading="lazy">
         <h3>Club Journal de Tecitos</h3>
         <p>Un espacio para disfrutar del té, explorar el journaling creativo y compartir con una comunidad que disfruta los pequeños rituales.</p>
       </a>
       <a href="#experiencias">
-        <img src="{% if site.photo_card_parties %}{{ site.photo_card_parties.url }}{% else %}{% static 'img/real/exp-celebraciones.jpg' %}{% endif %}" alt="" loading="lazy">
+        <img src="{% if site.photo_card_parties %}{{ site.photo_card_parties.url|liviana:800 }}{% else %}{% static 'img/real/exp-celebraciones.jpg' %}{% endif %}" alt="" loading="lazy">
         <h3>Celebraciones privadas</h3>
         <p>Cumpleaños, despedidas, reuniones y ocasiones especiales convertidas en experiencias creativas y memorables.</p>
       </a>
       <a href="#experiencias">
-        <img src="{% if site.photo_card_companies %}{{ site.photo_card_companies.url }}{% else %}{% static 'img/real/exp-equipos.jpg' %}{% endif %}" alt="" loading="lazy">
+        <img src="{% if site.photo_card_companies %}{{ site.photo_card_companies.url|liviana:800 }}{% else %}{% static 'img/real/exp-equipos.jpg' %}{% endif %}" alt="" loading="lazy">
         <h3>Experiencias para empresas</h3>
         <p>Talleres y pausas creativas para equipos que buscan compartir, conectar y vivir algo diferente.</p>
       </a>
@@ -97,9 +145,9 @@
 
   <section class="club" id="club">
       <div class="collage" data-collage aria-hidden="true">
-        <img src="{% if site.photo_collage_1 %}{{ site.photo_collage_1.url }}{% else %}{% static 'img/real/portada-journal.jpg' %}{% endif %}" alt="" loading="lazy">
-        <img src="{% if site.photo_collage_2 %}{{ site.photo_collage_2.url }}{% else %}{% static 'img/real/exp-club.jpg' %}{% endif %}" alt="" loading="lazy">
-        <img src="{% if site.photo_collage_3 %}{{ site.photo_collage_3.url }}{% else %}{% static 'img/real/portada-mesa.jpg' %}{% endif %}" alt="" loading="lazy">
+        <img src="{% if site.photo_collage_1 %}{{ site.photo_collage_1.url|liviana:800 }}{% else %}{% static 'img/real/portada-journal.jpg' %}{% endif %}" alt="" loading="lazy">
+        <img src="{% if site.photo_collage_2 %}{{ site.photo_collage_2.url|liviana:800 }}{% else %}{% static 'img/real/exp-club.jpg' %}{% endif %}" alt="" loading="lazy">
+        <img src="{% if site.photo_collage_3 %}{{ site.photo_collage_3.url|liviana:800 }}{% else %}{% static 'img/real/portada-mesa.jpg' %}{% endif %}" alt="" loading="lazy">
         <b>La hora del té, una pausa para el alma</b>
       </div>
       <div class="club-texto">
@@ -112,55 +160,13 @@
           <li>Materiales creativos y detalles preparados para cada sesión.</li>
         </ul>
         <details class="mas mas--club"><summary>Ver detalle</summary><p>{{ club.detail }}</p></details>
-        <p>Tenemos nuevas temáticas y encuentros durante el año. Escríbenos para conocer las próximas fechas y consultar por tu lugar.</p>
-        {% if encuentros %}
-        <ul class="inscribir">
-          {% for e in encuentros %}{% with estado=e.estado_publico %}
-          <li>
-            <span><strong>{{ e.titulo }}</strong>{{ e.fecha_hora|date:"l j \d\e F, H:i" }} h ·
-              {% if estado == "abierto" %}{{ e.disponibles }} cupos{% elif estado == "ultimos" %}¡Últimos cupos!{% elif estado == "agotado" %}Cupos agotados{% else %}Inscripciones cerradas{% endif %}</span>
-            {% if estado != "cerrado" %}<a class="boton" href="{% url 'landing:inscribirse' e.pk %}">{% if estado == "agotado" %}Lista de espera{% else %}Inscribirme{% endif %}</a>{% endif %}
-          </li>
-          {% endwith %}{% endfor %}
-        </ul>
-        {% endif %}
-        <a class="boton" href="{% wa_url site.whatsapp_number club.wa_message %}" target="_blank" rel="noopener noreferrer">Consultar próximas fechas</a>
+        <p>Tenemos nuevas temáticas y encuentros durante el año.</p>
+        <div class="acciones">
+          <a class="boton" href="#agenda">Ver próximas fechas</a>
+          <a class="enlace" href="{% wa_url site.whatsapp_number club.wa_message %}" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp</a>
+        </div>
       </div>
     </section>
-
-    <!-- AGENDA AUTOGESTIONABLE: PROXIMOS TALLERES -->
-  <section class="section" id="agenda">
-    <div class="container">
-      <div class="section-head">
-        <h2>Próximos talleres</h2>
-        <p class="section-lead">
-          Cada taller tiene su temática y puede repetirse una o más veces en el mes.
-          Elige la fecha que te acomode y escríbenos.
-        </p>
-      </div>
-
-      {% if workshops %}
-        <div class="workshops-grid">
-          {% for workshop in workshops %}
-            {% include "landing/partials/workshop_card.html" with workshop=workshop site=site %}
-          {% endfor %}
-        </div>
-      {% else %}
-        <div class="empty-panel">
-          <h3>Estamos preparando las próximas fechas</h3>
-          <p>Escríbenos por WhatsApp para enterarte antes de que se abran nuevos cupos.</p>
-          <a
-            href="{% wa_url site.whatsapp_number site.wa_proximos %}"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="btn btn--primary"
-          >
-            Consultar por WhatsApp
-          </a>
-        </div>
-      {% endif %}
-    </div>
-  </section>
 
   <section class="escena escena--exp" id="experiencias" data-escena style="--n: {{ experiences|length }}">
       <div class="fija">
@@ -171,7 +177,7 @@
         </nav>
         {% for exp in experiences %}
         <article class="paso">
-          <div class="foto"><img src="{{ exp.image_url }}" alt="{{ exp.image_alt }}" loading="lazy"></div>
+          <div class="foto"><img src="{{ exp.image_url|liviana:1200 }}" alt="{{ exp.image_alt }}" loading="lazy"></div>
           <div class="texto">
             <h3 class="linea"><span>{{ exp.title }}</span></h3>
             <p>{{ exp.summary }}</p>
@@ -243,7 +249,7 @@
           <figure class="album" data-album-card>
             <button type="button" class="album-trigger" data-album-open="0" data-foto="{{ forloop.counter0 }}" aria-label="Ampliar foto {{ forloop.counter }}">
               <div class="album-frame">
-                <img src="{{ foto.url }}" alt="{{ foto.caption|default:'Encuentro de De Taza en Taza' }}" width="480" height="640" loading="lazy">
+                <img src="{{ foto.url|liviana:600 }}" alt="{{ foto.caption|default:'Encuentro de De Taza en Taza' }}" width="480" height="640" loading="lazy">
               </div>
             </button>
           </figure>
@@ -313,7 +319,7 @@
       <div class="about-media">
         <figure class="retrato">
           {% if site.founder_image %}
-            <img src="{{ site.founder_image.url }}" alt="Natali Carcey, fundadora de De Taza en Taza" width="380" height="450" loading="lazy">
+            <img src="{{ site.founder_image.url|liviana:800 }}" alt="Natali Carcey, fundadora de De Taza en Taza" width="380" height="450" loading="lazy">
           {% else %}
             <img src="{% static 'img/real/founder-natali.jpg' %}" alt="Natali Carcey, Trabajadora Social y fundadora de De Taza en Taza" width="380" height="450" loading="lazy">
           {% endif %}

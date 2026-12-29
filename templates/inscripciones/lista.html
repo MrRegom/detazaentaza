@@ -5,6 +5,7 @@
   <h1>Quedaste en la lista de espera</h1>
   <p class="bajada">{{ p.nombre }}, te escribiremos cuando haya un cupo para <strong>{{ e.titulo }}</strong>.</p>
 {% elif p.estado == "pagada" %}
+  {% include "inscripciones/_pasos.html" with paso=3 %}
   <h1>Tu cupo está confirmado</h1>
   <p class="bajada">{{ p.nombre }}, te esperamos en <strong>{{ e.titulo }}</strong>.</p>
   {% include "inscripciones/_resumen.html" %}
@@ -12,6 +13,7 @@
   <h1>Inscripción cancelada</h1>
   <p class="bajada">Si crees que es un error, escríbenos por WhatsApp.</p>
 {% else %}
+  {% include "inscripciones/_pasos.html" with paso=2 %}
   <h1>Recibimos tu inscripción</h1>
   <p class="bajada">{{ p.nombre }}, falta la transferencia para confirmar tu cupo en <strong>{{ e.titulo }}</strong>.</p>
   {% if p.vence %}<p class="estado estado--abierto">Te guardamos el cupo hasta el {{ p.vence|date:"l j \d\e F, H:i" }} h.</p>{% endif %}

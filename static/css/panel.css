@@ -697,3 +697,17 @@ input, textarea { caret-color: var(--p-coral); }
   .panel-main { padding-bottom: 3rem; }
 }
 @media (prefers-reduced-motion: reduce) { .panel-btn, .field--check input, .foto-quitar input { transition: none !important; } }
+
+/* Resumen y pagos rápidos */
+.proximo h2 { margin-top: 0.2rem; }
+.cuentas { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 0.6rem; margin: 0.9rem 0 0; padding: 0; list-style: none; }
+.cuentas li { padding: 0.6rem 0.8rem; border-radius: 12px; background: var(--p-beige); }
+.cuentas strong { display: block; font-size: 1.6rem; line-height: 1.2; }
+.contador { display: inline-block; min-width: 1.7em; padding: 0 0.45em; border-radius: 999px; background: var(--p-coral); color: #fff; font-size: 0.85rem; text-align: center; vertical-align: middle; }
+.rapida { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.7rem; padding: 0.8rem 0; border-top: 1px solid var(--p-border); }
+.rapida-datos { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.rapida-datos p { margin: 0; }
+.rapida-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.rapida-acciones form, .persona-pagar form { margin: 0; }
+.persona-pagar { margin: 0.6rem 0; }
+.persona[hidden] { display: none; }

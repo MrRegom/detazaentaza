@@ -1,138 +1,78 @@
 {% load static landing_tags %}
-<article class="workshop-card workshop-card--{{ workshop.status }}">
-  <div class="workshop-media workshop-media--{{ workshop.status }}">
+{% with e=workshop.inscripcion %}
+<article class="boleto boleto--{{ workshop.status }}">
+  <div class="workshop-media boleto-afiche">
     {% if workshop.cover_image %}
-      <img
-        src="{{ workshop.cover_image.url }}"
-        alt="{{ workshop.display_alt }}"
-        width="640"
-        height="400"
-        loading="lazy"
-      >
+      <img src="{{ workshop.cover_image.url|liviana:800 }}" alt="{{ workshop.display_alt }}" width="640" height="800" loading="lazy">
     {% else %}
-      <img
-        src="{% static workshop.placeholder_variant|placeholder_static %}"
-        alt="Fotografía de {{ workshop.title }}"
-        width="640"
-        height="400"
-        loading="lazy"
-      >
+      <img src="{% static workshop.placeholder_variant|placeholder_static %}" alt="Fotografía de {{ workshop.title }}" width="640" height="800" loading="lazy">
     {% endif %}
-    <span class="status-pill status-pill--{{ workshop.status }}">
-      <span class="status-dot" aria-hidden="true"></span>
-      {% if workshop.status == "open" and workshop.inscripcion.estado_publico == "agotado" %}Cupos agotados{% else %}{{ workshop.get_status_display }}{% endif %}
-    </span>
   </div>
 
-  <div class="workshop-body">
+  <div class="boleto-cuerpo">
+    <span class="status-pill status-pill--{{ workshop.status }}">
+      <span class="status-dot" aria-hidden="true"></span>
+      {% if workshop.status == "open" and e.estado_publico == "agotado" %}Cupos agotados{% else %}{{ workshop.get_status_display }}{% endif %}
+    </span>
     <h3 class="workshop-title">{{ workshop.title }}</h3>
     <p class="workshop-summary">{{ workshop.summary }}</p>
-
-    <p class="workshop-meta-row">
-      <span>{{ workshop.get_slot_role_display|upper }}</span>
-      {% if workshop.duration_text %}
-        <span aria-hidden="true">·</span>
-        <span>{{ workshop.duration_text|upper }}</span>
-      {% endif %}
-      {% if workshop.show_price and workshop.price_text %}
-        <span aria-hidden="true">·</span>
-        <span class="workshop-price">VALOR {{ workshop.price_text }}</span>
-      {% endif %}
-    </p>
-
-    {% if workshop.location_text %}
-      <p class="workshop-lugar"><strong>Lugar:</strong> {{ workshop.location_text }}</p>
+    {% if workshop.duration_text %}<p class="workshop-meta-row">Duración: {{ workshop.duration_text }}</p>{% endif %}
+    {% if workshop.location_text %}<p class="workshop-lugar"><strong>Lugar:</strong> {{ workshop.location_text }}</p>{% endif %}
+    {% if workshop.includes_list %}
+      <details class="mas boleto-incluye">
+        <summary>Qué incluye</summary>
+        <ul class="includes-list">{% for item in workshop.includes_list %}<li><span>{{ item }}</span></li>{% endfor %}</ul>
+      </details>
     {% endif %}
+  </div>
 
-    {% with e=workshop.inscripcion %}
+  <div class="boleto-talon">
+    {% if e and e.fecha_hora %}
+      <p class="fecha">
+        <span class="fecha-semana">{{ e.fecha_hora|date:"l" }}</span>
+        <span class="fecha-dia">{{ e.fecha_hora|date:"j" }}</span>
+        <span class="fecha-mes">{{ e.fecha_hora|date:"F" }}</span>
+        {% if workshop.status != "upcoming" %}<span class="fecha-hora">{{ e.fecha_hora|date:"H:i" }} h</span>{% endif %}
+      </p>
+    {% endif %}
+    {% if workshop.show_price and workshop.price_text %}<p class="workshop-price">VALOR {{ workshop.price_text }}</p>{% endif %}
+
     {% if workshop.pk and workshop.status == "upcoming" %}
       <div class="workshop-dates" aria-label="Adelanto de {{ workshop.title }}">
-        <div class="date-row">
-          <div class="date-info">
-            <strong class="date-display">{% if e %}{{ e.fecha_hora|date:"l j \d\e F" }}{% else %}{{ workshop.dates.all.0.display_date|default:"Fecha por anunciar" }}{% endif %}</strong>
-            <span class="date-subtitle">Adelanto del próximo encuentro. Anótate y te avisamos.</span>
-          </div>
-          <div class="date-botones">
-            <a href="{% url 'landing:inscribir_taller' workshop.pk %}" class="btn btn--primary">Lista de espera</a>
-            <a href="{% wa_url site.whatsapp_number workshop.consulta %}" target="_blank" rel="noopener noreferrer" class="btn btn--outline">Consultar</a>
-          </div>
+        {% if not e %}<strong class="date-display">{{ workshop.dates.all.0.display_date|default:"Fecha por anunciar" }}</strong>{% endif %}
+        <span class="date-subtitle">Adelanto del próximo encuentro. Anótate y te avisamos.</span>
+        <div class="date-botones">
+          <a href="{% url 'landing:inscribir_taller' workshop.pk %}" class="btn btn--primary">Lista de espera</a>
+          <a href="{% wa_url site.whatsapp_number workshop.consulta %}" target="_blank" rel="noopener noreferrer" class="btn btn--outline">Consultar</a>
         </div>
       </div>
     {% elif e %}
       {% with estado=e.estado_publico %}
       <div class="workshop-dates" aria-label="Inscripción a {{ workshop.title }}">
-        <div class="date-row">
-          <div class="date-info">
-            <strong class="date-display">{{ e.fecha_hora|date:"l j \d\e F, H:i" }} h</strong>
-            <span class="date-subtitle">{% if estado == "abierto" %}{{ e.disponibles }} cupos disponibles{% elif estado == "ultimos" %}¡Últimos cupos! Quedan {{ e.disponibles }}{% elif estado == "agotado" %}Cupos agotados{% else %}Inscripciones cerradas{% endif %}</span>
-          </div>
-          <div class="date-botones">
-            {% if estado != "cerrado" %}<a href="{% url 'landing:inscribirse' e.pk %}" class="btn btn--primary">{% if estado == "agotado" %}Lista de espera{% else %}Inscribirme{% endif %}</a>{% endif %}
-            <a href="{% wa_url site.whatsapp_number workshop.consulta %}" target="_blank" rel="noopener noreferrer" class="btn btn--outline">Consultar</a>
-          </div>
+        {% if estado == "abierto" or estado == "ultimos" %}{% include "landing/partials/cupos.html" %}{% endif %}
+        <span class="date-subtitle date-subtitle--cupos">{% if estado == "abierto" %}{{ e.disponibles }} cupos disponibles{% elif estado == "ultimos" %}¡Últimos cupos! Quedan {{ e.disponibles }}{% elif estado == "agotado" %}Cupos agotados{% else %}Inscripciones cerradas{% endif %}</span>
+        <div class="date-botones">
+          {% if estado != "cerrado" %}<a href="{% url 'landing:inscribirse' e.pk %}" class="btn btn--primary">{% if estado == "agotado" %}Lista de espera{% else %}Inscribirme{% endif %}</a>{% endif %}
+          <a href="{% wa_url site.whatsapp_number workshop.consulta %}" target="_blank" rel="noopener noreferrer" class="btn btn--outline">Consultar</a>
         </div>
       </div>
       {% endwith %}
     {% else %}
-    <div class="workshop-dates" aria-label="Fechas de {{ workshop.title }}">
-      {% for slot in workshop.dates.all %}
-        <div class="date-row">
-          <div class="date-info">
-            <div class="date-headline">
-              <strong class="date-display">{{ slot.display_date }}</strong>
-              {% if slot.spots_label %}
-                <span class="availability-tag availability-tag--{{ slot.availability }}">
-                  {{ slot.spots_label }}
-                </span>
-              {% else %}
-                <span class="availability-tag availability-tag--{{ slot.availability }}">
-                  {{ slot.get_availability_display }}
-                </span>
-              {% endif %}
-            </div>
-            {% if slot.subtitle %}
-              <span class="date-subtitle">{{ slot.subtitle }}</span>
-            {% endif %}
+      <div class="workshop-dates" aria-label="Fechas de {{ workshop.title }}">
+        {% for slot in workshop.dates.all %}
+          <div class="date-row">
+            <strong class="date-display">{{ slot.display_date }}</strong>
+            <span class="availability-tag availability-tag--{{ slot.availability }}">{{ slot.spots_label|default:slot.get_availability_display }}</span>
+            {% if slot.subtitle %}<span class="date-subtitle">{{ slot.subtitle }}</span>{% endif %}
+            <a href="{% wa_url site.whatsapp_number slot.built_whatsapp_message %}" target="_blank" rel="noopener noreferrer" class="btn {% if slot.availability == 'available' %}btn--primary{% else %}btn--outline{% endif %}">{{ slot.cta_label }}</a>
           </div>
-
-          <a
-            href="{% wa_url site.whatsapp_number slot.built_whatsapp_message %}"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="btn {% if slot.availability == 'available' %}btn--primary{% else %}btn--outline{% endif %} btn--full"
-          >
-            {{ slot.cta_label }}
-          </a>
-        </div>
-      {% empty %}
-        <div class="date-row">
-          <div class="date-info">
-            <strong class="date-display">Por confirmar</strong>
-            <span class="date-subtitle">Escríbenos para consultar la próxima apertura</span>
-          </div>
-          <a
-            href="{% wa_url site.whatsapp_number site.wa_proximos %}"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="btn btn--outline btn--full"
-          >
-            Avísame
-          </a>
-        </div>
-      {% endfor %}
-    </div>
-
-    {% endif %}
-    {% endwith %}
-
-    {% if workshop.includes_list %}
-      <ul class="includes-list" aria-label="Qué incluye">
-        {% for item in workshop.includes_list %}
-          <li>
-            <span>{{ item }}</span>
-          </li>
+        {% empty %}
+          <strong class="date-display">Por confirmar</strong>
+          <span class="date-subtitle">Escríbenos para consultar la próxima apertura</span>
+          <div class="date-botones"><a href="{% wa_url site.whatsapp_number site.wa_proximos %}" target="_blank" rel="noopener noreferrer" class="btn btn--outline">Avísame</a></div>
         {% endfor %}
-      </ul>
+      </div>
     {% endif %}
   </div>
 </article>
+{% endwith %}

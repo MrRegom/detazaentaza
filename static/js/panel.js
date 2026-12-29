@@ -82,6 +82,24 @@
     }
   });
 
+  /* Acciones que envían correo: se confirma una vez para evitar un toque por error. */
+  document.addEventListener("submit", function (event) {
+    var pregunta = event.target.getAttribute("data-confirma");
+    if (pregunta && !window.confirm(pregunta)) { event.preventDefault(); }
+  });
+
+  /* Buscar mientras se escribe, sin apretar "Filtrar". */
+  var buscar = document.querySelector("[data-buscar]");
+  if (buscar) {
+    var limpia = function (t) { return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); };
+    buscar.addEventListener("input", function () {
+      var texto = limpia(buscar.value.trim());
+      document.querySelectorAll("article.persona").forEach(function (a) {
+        a.hidden = limpia(a.querySelector("strong").parentNode.textContent).indexOf(texto) === -1;
+      });
+    });
+  }
+
   document.querySelectorAll("[data-add-formset]").forEach(function (button) {
     button.addEventListener("click", function () {
       var prefix = button.getAttribute("data-add-formset");

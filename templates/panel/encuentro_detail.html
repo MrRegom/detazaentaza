@@ -38,7 +38,7 @@
 {% endif %}
 
 <form method="get" class="filtros">
-  <input type="search" name="q" value="{{ filtro.q }}" placeholder="Buscar por nombre, correo o número" aria-label="Buscar">
+  <input type="search" name="q" value="{{ filtro.q }}" placeholder="Buscar por nombre, correo o número" aria-label="Buscar" data-buscar>
   <select name="estado" aria-label="Estado"><option value="">Todos los estados</option>{% for v, t in estados %}<option value="{{ v }}" {% if filtro.estado == v %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
   <select name="tipo" aria-label="Tipo"><option value="">Todos los tipos</option>{% for v, t in tipos %}<option value="{{ v }}" {% if filtro.tipo == v %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
   <button class="panel-btn panel-btn--ghost panel-btn--sm">Filtrar</button>
@@ -57,6 +57,7 @@
         </div>
         <a class="panel-btn panel-btn--ghost panel-btn--sm" href="{{ p.enlace_wa }}" target="_blank" rel="noopener noreferrer">{% if p.whatsapp %}WhatsApp{% else %}Correo{% endif %}</a>
       </div>
+      {% if p.estado == "pendiente" or p.estado == "espera" %}<div class="persona-pagar">{% include "panel/_marcar_pagada.html" %}</div>{% endif %}
       <form method="post" action="{% url 'landing:panel_persona' p.pk %}" class="persona-cambios">
         {% csrf_token %}
         <select name="estado" aria-label="Estado de {{ p.nombre }}">{% for v, t in estados %}<option value="{{ v }}" {% if p.estado == v %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>

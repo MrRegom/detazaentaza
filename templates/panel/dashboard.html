@@ -14,20 +14,24 @@
   </a>
 </div>
 
-<div class="panel-stats">
-  <div class="stat-box">
-    <span class="stat-label">Talleres cargados</span>
-    <strong>{{ workshops|length }}</strong>
+{% if proximo %}
+<section class="panel-section-card panel-bloque proximo">
+  <div class="section-row-head">
+    <div>
+      <p class="panel-muted">Próximo encuentro · {{ proximo.fecha_hora|date:"l j \d\e F, H:i" }}</p>
+      <h2>{{ proximo.titulo }}</h2>
+    </div>
+    <a class="panel-btn panel-btn--ghost panel-btn--sm" href="{% url 'landing:panel_encuentro' proximo.pk %}">Ver inscritas</a>
   </div>
-  <div class="stat-box">
-    <span class="stat-label">Álbumes galería</span>
-    <strong>{{ albums_count }}</strong>
-  </div>
-  <div class="stat-box">
-    <span class="stat-label">Testimonios visibles</span>
-    <strong>{{ testimonials_count }}</strong>
-  </div>
-</div>
+  <ul class="cuentas">
+    <li><strong>{{ proximo.pagadas }}</strong> pagadas</li>
+    <li><strong>{{ proximo.pendientes }}</strong> pendientes</li>
+    <li><strong>{{ proximo.disponibles }}</strong> cupos libres</li>
+    <li><strong>{{ proximo.en_espera }}</strong> en espera</li>
+  </ul>
+</section>
+{% endif %}
+{% include "panel/_por_pagar.html" %}
 
 {% if workshops %}
   <div class="panel-card-grid">
