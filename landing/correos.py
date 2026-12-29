@@ -20,6 +20,14 @@ ASUNTOS = {
 }
 
 
+def url_portada(encuentro: Encuentro) -> str:
+    """Foto de encabezado: la del encuentro o, si no tiene, la de las tazas."""
+    if not encuentro.foto_correo:
+        return f"{settings.SITE_URL}/static/img/real/correo-portada.jpg"
+    url = encuentro.foto_correo.url
+    return f"{settings.SITE_URL}{url}" if url.startswith("/") else url
+
+
 def enviar(tipo: str, inscripcion: Inscripcion) -> bool:
     """Envía un correo y dice si salió. Un fallo nunca rompe la inscripción."""
     if not settings.CORREO_ACTIVO:
@@ -34,6 +42,7 @@ def enviar(tipo: str, inscripcion: Inscripcion) -> bool:
         "enlace_wa": f"https://wa.me/{site.whatsapp_number}",
         "fotos": f"{settings.SITE_URL}/static/img/real",
         "web": settings.SITE_URL,
+        "portada": url_portada(encuentro),
     }
     cuerpo = render_to_string(f"inscripciones/correos/{tipo}.txt", contexto)
     bonito = render_to_string(f"inscripciones/correos/{tipo}.html", contexto)

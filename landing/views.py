@@ -574,7 +574,7 @@ def panel_workshop_edit_view(request, pk=None):
     is_new = pk is None
 
     form = WorkshopForm(request.POST or None, request.FILES or None, instance=workshop)
-    inscripcion = InscripcionTallerForm(request.POST or None, taller=workshop)
+    inscripcion = InscripcionTallerForm(request.POST or None, request.FILES or None, taller=workshop)
     formset = WorkshopDateFormSet(
         request.POST or None,
         instance=workshop,

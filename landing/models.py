@@ -693,6 +693,11 @@ class Encuentro(models.Model):
         "Acompañamientos de la encuesta (uno por línea)", blank=True, default="", db_default="",
         help_text="Lo que ofrezca la cafetería. Si lo dejas vacío, no se pregunta.",
     )
+    foto_correo = models.ImageField(
+        "Foto de encabezado de los correos", upload_to="correos/", blank=True, null=True,
+        help_text="Según la temática. Se recorta al centro, en formato apaisado. "
+        "Si no subes una, va la foto de las tazas.",
+    )
     cafe_cierre = models.DateTimeField(
         "Plazo para responder la encuesta (opcional)", null=True, blank=True,
         help_text="Si lo dejas vacío, se puede responder hasta que comience.",
@@ -809,7 +814,7 @@ class Inscripcion(models.Model):
 # Lo que se conserva al repetir un taller, ya sea con una fecha nueva o al duplicarlo.
 CONFIGURACION_REPETIBLE = (
     "precio_nueva", "precio_antigua", "cupos", "umbral_ultimos",
-    "info_previa", "cafe_opciones", "acompanamiento_opciones",
+    "info_previa", "cafe_opciones", "acompanamiento_opciones", "foto_correo",
 )
 
 
@@ -851,7 +856,7 @@ def sincronizar_encuentro(
             for campo in CONFIGURACION_REPETIBLE:
                 setattr(actual, campo, getattr(anterior, campo))
     for campo, valor in (datos or {}).items():
-        if valor is not None or campo in ("fecha_hora", "cierre"):
+        if valor is not None or campo in ("fecha_hora", "cierre", "foto_correo"):
             setattr(actual, campo, valor)
     actual.titulo = taller.title
     actual.lugar = taller.location_text

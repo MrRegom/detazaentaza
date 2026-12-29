@@ -1,13 +1,16 @@
 """Pruebas del módulo de inscripciones."""
+import tempfile
 from datetime import timedelta
 from io import BytesIO
 
 from django.contrib.auth import get_user_model
 from django.core import mail
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from openpyxl import load_workbook
+from PIL import Image
 
 from landing.correos import enviar_encuestas_de_manana
 from landing.models import Encuentro, Inscripcion, Workshop, sincronizar_encuentro
@@ -217,6 +220,37 @@ class InscripcionTests(TestCase):
         self.assertContains(self.client.get(reverse("landing:panel_workshop_edit", args=[copia.pk])), "Trae tu taza")
         self.client.post(reverse("landing:panel_workshop_delete", args=[copia.pk]))
         self.assertEqual(Encuentro.objects.filter(titulo__contains="(copia)").count(), 0)
+
+    def test_foto_de_correo_por_taller(self):
+        self._admin()
+        taller = self._taller("open")
+        buffer = BytesIO()
+        Image.new("RGB", (900, 900), "red").save(buffer, "PNG")
+        datos = {
+            "title": taller.title, "slot_role": "current", "status": "open", "summary": "x",
+            "placeholder_variant": "current", "order": 1, "is_featured_on_landing": "on",
+            "dates-TOTAL_FORMS": 0, "dates-INITIAL_FORMS": 0,
+            "insc-fecha_hora": (timezone.localtime() + timedelta(days=8)).strftime("%Y-%m-%dT%H:%M"),
+            "insc-foto_correo": SimpleUploadedFile("tema.png", buffer.getvalue(), "image/png"),
+        }
+        url = reverse("landing:panel_workshop_edit", args=[taller.pk])
+        with tempfile.TemporaryDirectory() as carpeta, override_settings(MEDIA_ROOT=carpeta):
+            self.client.post(url, datos)
+            enc = taller.encuentros.get()
+            with Image.open(enc.foto_correo.path) as foto:
+                self.assertEqual(foto.size, (1120, 440))
+            p = enc.inscripciones.create(nombre="Ana", email="ana@example.com", estado="pendiente")
+            self._cambiar(p, "pagada")
+            self.assertIn(enc.foto_correo.url, mail.outbox[-1].alternatives[0][0])
+
+            # Guardar de nuevo sin elegir archivo la conserva; «quitar» vuelve a las tazas.
+            del datos["insc-foto_correo"]
+            self.client.post(url, datos)
+            enc.refresh_from_db()
+            self.assertTrue(enc.foto_correo)
+            self.client.post(url, {**datos, "insc-foto_correo-clear": "on"})
+            enc.refresh_from_db()
+            self.assertFalse(enc.foto_correo)
 
     @override_settings(CRON_SECRET="abc")
     def test_tarea_diaria_protegida(self):

@@ -1,9 +1,14 @@
 """Formularios de inscripciones (público y panel)."""
 import re
+from io import BytesIO
+from pathlib import Path
 
 from django import forms
+from django.core.files.base import ContentFile
 from django.utils import timezone
+from PIL import Image, ImageOps
 
+from .forms import _foto, _validate_image_upload
 from .models import Encuentro, Inscripcion, SiteConfiguration, Workshop
 
 
@@ -148,6 +153,15 @@ def _texto(campo, filas, **extra):
     )
 
 
+def _recortar_portada(archivo):
+    """Deja la foto en el formato del encabezado; los correos no saben recortar."""
+    with Image.open(archivo) as original:
+        foto = ImageOps.fit(ImageOps.exif_transpose(original).convert("RGB"), (1120, 440))
+    salida = BytesIO()
+    foto.save(salida, "JPEG", quality=84, optimize=True)
+    return ContentFile(salida.getvalue(), name=f"{Path(archivo.name).stem}.jpg")
+
+
 class InscripcionTallerForm(forms.Form):
     """Datos de inscripción en línea dentro del formulario de un taller (Agenda)."""
 
@@ -164,6 +178,11 @@ class InscripcionTallerForm(forms.Form):
     info_previa = _texto("info_previa", 7, max_length=1200)
     cafe_opciones = _texto("cafe_opciones", 4)
     acompanamiento_opciones = _texto("acompanamiento_opciones", 4)
+    foto_correo = forms.ImageField(
+        label=Encuentro._meta.get_field("foto_correo").verbose_name,
+        help_text=Encuentro._meta.get_field("foto_correo").help_text,
+        required=False, widget=_foto("img/real/correo-portada.jpg"),
+    )
 
     def __init__(self, *args, taller, **kwargs):
         previo = taller.encuentros.order_by("-pk").first() if taller.pk else None
@@ -171,13 +190,22 @@ class InscripcionTallerForm(forms.Form):
         base = previo or Encuentro()
         inicial = {c: getattr(base, c) for c in (
             "cupos", "precio_nueva", "precio_antigua",
-            "info_previa", "cafe_opciones", "acompanamiento_opciones",
+            "info_previa", "cafe_opciones", "acompanamiento_opciones", "foto_correo",
         )}
         if self.actual:
             for campo in ("fecha_hora", "cierre"):
                 valor = getattr(self.actual, campo)
                 inicial[campo] = timezone.localtime(valor) if valor else None
         super().__init__(*args, initial=inicial, prefix="insc", **kwargs)
+
+    def clean_foto_correo(self):
+        foto = self.cleaned_data.get("foto_correo")
+        if foto is False:  # marcó «quitar»: vuelve la foto de las tazas
+            return ""
+        nombre = self.add_prefix("foto_correo")
+        if nombre in self.files:
+            return _recortar_portada(_validate_image_upload(foto))
+        return foto or None
 
     def clean(self):
         datos = super().clean()
