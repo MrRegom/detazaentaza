@@ -1,7 +1,7 @@
 """Pruebas del módulo de inscripciones."""
 import json
 import tempfile
-from datetime import timedelta
+from datetime import datetime, timedelta
 from io import BytesIO
 from unittest.mock import Mock, patch
 
@@ -18,9 +18,11 @@ from PIL import Image
 from pywebpush import WebPushException
 
 from landing.avisos import avisar
-from landing.correos import enviar_encuestas_de_manana, procesar_pagos_pendientes
+from landing.correos import aviso_plazo, enviar_encuestas_de_manana, procesar_pagos_pendientes
+from landing.forms import MensajesForm
 from landing.forms_inscripciones import InscripcionForm, normaliza_whatsapp
 from landing.models import (
+    AVISO_PLAZO,
     Dispositivo,
     Encuentro,
     Inscripcion,
@@ -396,6 +398,15 @@ class InscripcionTests(TestCase):
         self.assertEqual(self.client.get("/admin/").status_code, 404)
         with self.assertRaises(ValidationError):
             validate_password("con espacio 2026")
+
+    def test_aviso_del_plazo_editable(self):
+        vence = timezone.make_aware(datetime(2026, 12, 31, 19, 44))
+        texto, html = aviso_plazo(AVISO_PLAZO, vence)
+        self.assertIn("hasta el jueves 31 de diciembre a las 19:44 h.", texto)
+        self.assertIn("<strong>jueves 31 de diciembre a las 19:44 h</strong>", html)
+        self.assertIn("&lt;b&gt;", aviso_plazo("<b> {fecha}", vence)[1])
+        datos = {c: getattr(SiteConfiguration.get_solo(), c) for c in MensajesForm.Meta.fields}
+        self.assertFalse(MensajesForm({**datos, "correo_plazo": "Sin fecha"}, instance=SiteConfiguration.get_solo()).is_valid())
 
     def test_pago_confirmado_detiene_los_recordatorios(self):
         self._inscribir()

@@ -286,8 +286,16 @@ class MensajesForm(forms.ModelForm):
             "wa_espera",
             "wa_aviso",
             "wa_arma",
+            "correo_plazo",
         ]
         widgets = {campo: forms.Textarea(attrs={"rows": 3}) for campo in fields}
+        widgets["correo_plazo"] = forms.Textarea(attrs={"rows": 5})
+
+    def clean_correo_plazo(self):
+        texto = self.cleaned_data["correo_plazo"]
+        if "{fecha}" not in texto:
+            raise ValidationError("Deja {fecha} en el texto, para que salgan el día y la hora.")
+        return texto
 
 
 class SeccionTestimoniosForm(forms.ModelForm):

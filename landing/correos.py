@@ -8,6 +8,9 @@ from django.db.models import Q
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.formats import date_format
+from django.utils.html import escape, format_html, linebreaks
+from django.utils.safestring import mark_safe
 
 from .avisos import avisar
 from .models import (
@@ -36,6 +39,14 @@ def url_portada(encuentro: Encuentro) -> str:
     return f"{settings.SITE_URL}{url}" if url.startswith("/") else url
 
 
+def aviso_plazo(texto: str, vence) -> tuple[str, str]:
+    """El texto del panel con la fecha puesta, en texto simple y en HTML."""
+    fecha = f"{date_format(timezone.localtime(vence), r'l j \d\e F \a \l\a\s H:i')}"
+    con_negrita = escape(texto).replace("{fecha} h", format_html("<strong>{} h</strong>", fecha))
+    con_negrita = con_negrita.replace("{fecha}", format_html("<strong>{}</strong>", fecha))
+    return texto.replace("{fecha}", fecha), mark_safe(linebreaks(con_negrita))
+
+
 def enviar(tipo: str, inscripcion: Inscripcion) -> bool:
     """Envía un correo y dice si salió. Un fallo nunca rompe la inscripción."""
     if not settings.CORREO_ACTIVO:
@@ -53,6 +64,8 @@ def enviar(tipo: str, inscripcion: Inscripcion) -> bool:
         "portada": url_portada(encuentro),
         "enlace_inscripcion": settings.SITE_URL + reverse("landing:inscribirse", args=[encuentro.pk]),
     }
+    if inscripcion.vence:
+        contexto["plazo"], contexto["plazo_html"] = aviso_plazo(site.correo_plazo, inscripcion.vence)
     cuerpo = render_to_string(f"inscripciones/correos/{tipo}.txt", contexto)
     bonito = render_to_string(f"inscripciones/correos/{tipo}.html", contexto)
     try:

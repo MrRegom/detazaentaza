@@ -17,6 +17,12 @@ CONDICIONES_RESERVA = (
 )
 
 
+AVISO_PLAZO = (
+    "Te lo guardamos hasta el {fecha} h. Si para entonces no se confirma el pago, "
+    "la inscripción se cancelará automáticamente.\n¡Esperamos verte pronto!"
+)
+
+
 class SiteConfiguration(models.Model):
     """Configuracion editable de contacto y portada (registro unico)."""
 
@@ -318,6 +324,11 @@ class SiteConfiguration(models.Model):
     booking_terms = models.TextField(
         "Condiciones de reserva", max_length=900,
         default=CONDICIONES_RESERVA, db_default=CONDICIONES_RESERVA,
+    )
+    correo_plazo = models.TextField(
+        "Aviso del plazo para pagar", max_length=600,
+        help_text="Va en el correo de inscripción. Escribe {fecha} donde quieres que aparezcan el día y la hora.",
+        default=AVISO_PLAZO, db_default=AVISO_PLAZO,
     )
     horas_reserva = models.PositiveSmallIntegerField(
         "Horas que se guarda el cupo", default=48, db_default=48,

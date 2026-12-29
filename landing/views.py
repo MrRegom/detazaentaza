@@ -905,7 +905,7 @@ def panel_messages_view(request):
     form = MensajesForm(request.POST or None, instance=site)
     if request.method == "POST" and form.is_valid():
         form.save()
-        messages.success(request, "Mensajes de WhatsApp actualizados.")
+        messages.success(request, "Mensajes actualizados.")
         return redirect("landing:panel_messages")
     return render(
         request,

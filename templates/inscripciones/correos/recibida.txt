@@ -2,8 +2,10 @@
 
 Recibimos tu inscripción para "{{ e.titulo }}"{% if e.fecha_hora %} ({{ e.fecha_hora|date:"l j \d\e F, H:i" }}){% endif %}.
 
-{% if p.estado == "espera" %}Quedaste en la lista de espera. Cuando haya un cupo para ti, te escribiremos.{% else %}Tu pago está PENDIENTE.{% if p.vence %} Te guardamos el cupo hasta el {{ p.vence|date:"l j \d\e F, H:i" }} h; si para entonces no está el pago, la inscripción se cancela sola.{% endif %}
-El cupo queda confirmado cuando recibamos tu transferencia.
+{% if p.estado == "espera" %}Quedaste en la lista de espera. Cuando haya un cupo para ti, te escribiremos.{% else %}Tu pago está PENDIENTE.
+El cupo queda confirmado cuando recibamos tu transferencia.{% if plazo %}
+
+{{ plazo }}{% endif %}
 
 Valor a transferir: {{ p.monto|pesos }}
 
