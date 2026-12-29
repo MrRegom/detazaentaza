@@ -9,6 +9,7 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 
+from .avisos import avisar
 from .models import (
     Encuentro,
     Inscripcion,
@@ -117,6 +118,7 @@ def procesar_pagos_pendientes() -> dict:
             if sigue_pendiente.update(estado=Inscripcion.Estado.CANCELADA, vence=None):
                 p.estado = Inscripcion.Estado.CANCELADA
                 enviar("vencida", p)
+                avisar("Reserva vencida: se liberó un cupo", f"{p.nombre} · {p.encuentro.titulo}")
                 hechos["canceladas"] += 1
             continue
         # Las reservadas antes de poder cambiar las horas tenían siempre 48.

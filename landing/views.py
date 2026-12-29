@@ -554,7 +554,13 @@ def _resumen_inscripciones() -> dict:
     # Import local: views_inscripciones ya importa este módulo.
     from .views_inscripciones import pagos_por_confirmar, proximo_encuentro
 
-    return {"por_pagar": pagos_por_confirmar(), "proximo": proximo_encuentro()}
+    from .avisos import clave_publica
+
+    return {
+        "por_pagar": pagos_por_confirmar(),
+        "proximo": proximo_encuentro(),
+        "clave_avisos": clave_publica(),
+    }
 
 
 @_staff_required

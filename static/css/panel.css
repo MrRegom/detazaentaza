@@ -711,3 +711,4 @@ input, textarea { caret-color: var(--p-coral); }
 .rapida-acciones form, .persona-pagar form { margin: 0; }
 .persona-pagar { margin: 0.6rem 0; }
 .persona[hidden] { display: none; }
+.app-caja [hidden] { display: none; }

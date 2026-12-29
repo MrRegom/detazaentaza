@@ -1,0 +1,13 @@
+<section class="panel-section-card panel-bloque app-caja" data-app
+  data-clave="{{ clave_avisos }}" data-servicio="{% url 'landing:app_servicio' %}"
+  data-suscribir="{% url 'landing:avisos_suscribir' %}" data-probar="{% url 'landing:avisos_probar' %}">
+  {% csrf_token %}
+  <h2>App y alertas</h2>
+  <p class="panel-muted" data-app-estado role="status">Recibe un aviso en este equipo cada vez que alguien se inscriba.</p>
+  <p class="panel-muted" data-app-iphone hidden>En iPhone: abre esta página en Safari, toca <strong>Compartir</strong> y luego <strong>Agregar a inicio</strong>. Después abre la app y activa las alertas.</p>
+  <div class="panel-card-actions">
+    <button type="button" class="panel-btn panel-btn--primary panel-btn--sm" data-app-instalar hidden>Instalar app</button>
+    <button type="button" class="panel-btn panel-btn--primary panel-btn--sm" data-app-activar hidden>Activar alertas</button>
+    <button type="button" class="panel-btn panel-btn--ghost panel-btn--sm" data-app-probar hidden>Enviar alerta de prueba</button>
+  </div>
+</section>

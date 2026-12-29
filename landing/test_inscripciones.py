@@ -1,7 +1,9 @@
 """Pruebas del módulo de inscripciones."""
+import json
 import tempfile
 from datetime import timedelta
 from io import BytesIO
+from unittest.mock import Mock, patch
 
 from django.contrib.auth import get_user_model
 from django.core import mail
@@ -12,10 +14,13 @@ from django.urls import reverse
 from django.utils import timezone
 from openpyxl import load_workbook
 from PIL import Image
+from pywebpush import WebPushException
 
+from landing.avisos import avisar
 from landing.correos import enviar_encuestas_de_manana, procesar_pagos_pendientes
 from landing.forms_inscripciones import InscripcionForm, normaliza_whatsapp
 from landing.models import (
+    Dispositivo,
     Encuentro,
     Inscripcion,
     SiteConfiguration,
@@ -348,6 +353,25 @@ class InscripcionTests(TestCase):
         self.assertEqual(p.estado, "pagada")
         fuera = self.client.post(url, {**datos, "volver": "//otro.sitio/x"})
         self.assertRedirects(fuera, reverse("landing:panel_encuentro", args=[self.e.pk]))
+
+    def test_app_instalable_y_alertas(self):
+        self.assertEqual(self.client.get(reverse("landing:app_manifiesto")).json()["display"], "standalone")
+        self.assertContains(self.client.get(reverse("landing:app_servicio")), "showNotification")
+        url = reverse("landing:avisos_suscribir")
+        datos = {"endpoint": "https://push.example/abc", "keys": {"p256dh": "x", "auth": "y"}}
+        self.client.post(url, datos, content_type="application/json")
+        self.assertEqual(Dispositivo.objects.count(), 0)  # sin sesión no se registra nadie
+
+        self.client.force_login(get_user_model().objects.create_user("n3", password="x", is_staff=True))
+        self.assertTrue(self.client.post(url, datos, content_type="application/json").json()["ok"])
+        self.assertContains(self.client.get(reverse("landing:panel_dashboard")), "Activar alertas")
+        with patch("landing.avisos.webpush") as envio:
+            self._inscribir()
+        self.assertIn("Nueva inscripci", json.loads(envio.call_args.args[1])["titulo"])
+
+        with patch("landing.avisos.webpush", side_effect=WebPushException("ya no", response=Mock(status_code=410))):
+            self.assertEqual(avisar("a", "b"), 0)
+        self.assertEqual(Dispositivo.objects.count(), 0)
 
     def test_pago_confirmado_detiene_los_recordatorios(self):
         self._inscribir()

@@ -3,6 +3,7 @@ import secrets
 from datetime import timedelta
 
 from django.core.exceptions import ValidationError
+from django.conf import settings
 from django.db import models
 from django.utils import timezone
 from django.utils.text import slugify
@@ -914,3 +915,16 @@ def sincronizar_encuentro(
     actual.publicado = taller.status != Workshop.Status.DRAFT and taller.is_featured_on_landing
     actual.save()
     return actual
+
+
+class Dispositivo(models.Model):
+    """Celular o computador del panel que aceptó recibir alertas."""
+
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="dispositivos")
+    endpoint = models.URLField(max_length=600, unique=True)
+    p256dh = models.CharField(max_length=120)
+    auth = models.CharField(max_length=40)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self) -> str:
+        return f"{self.usuario} · {self.creado:%d/%m/%Y}"

@@ -16,7 +16,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from . import correos
+from . import avisos, correos
 from .forms_inscripciones import (
     CafeForm,
     DatosTransferenciaForm,
@@ -83,6 +83,7 @@ def inscribirse(request, pk):
                 inscripcion.save()
     if inscripcion:  # el correo sale con el cupo ya guardado
         correos.enviar("recibida", inscripcion)
+        avisos.avisar_inscripcion(inscripcion)
         return redirect("landing:inscripcion_lista", token=inscripcion.token)
     return render(
         request,

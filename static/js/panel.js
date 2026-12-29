@@ -121,3 +121,104 @@
     });
   });
 })();
+
+/* Instalar el panel como app y recibir alertas. */
+(function () {
+  "use strict";
+  var caja = document.querySelector("[data-app]");
+  var instalar = caja && caja.querySelector("[data-app-instalar]");
+  var aviso = null;
+
+  /* El navegador avisa una sola vez que se puede instalar: se guarda para el botón. */
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    aviso = e;
+    if (instalar) { instalar.hidden = false; }
+  });
+  if (!caja) { return; }
+
+  var estado = caja.querySelector("[data-app-estado]");
+  var activar = caja.querySelector("[data-app-activar]");
+  var probar = caja.querySelector("[data-app-probar]");
+  var esIphone = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  var instalada = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  if (esIphone && !instalada) { caja.querySelector("[data-app-iphone]").hidden = false; }
+
+  instalar.addEventListener("click", function () {
+    if (!aviso) { return; }
+    aviso.prompt();
+    aviso = null;
+    instalar.hidden = true;
+  });
+
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+    if (!esIphone) { estado.textContent = "Este navegador no permite alertas. Prueba con Chrome o Edge."; }
+    return;
+  }
+
+  var clave = function () {
+    var t = caja.dataset.clave.replace(/-/g, "+").replace(/_/g, "/");
+    return Uint8Array.from(atob(t + "===".slice((t.length + 3) % 4)), function (c) { return c.charCodeAt(0); });
+  };
+  var envia = function (url, datos) {
+    return fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": caja.querySelector("[name=csrfmiddlewaretoken]").value },
+      body: JSON.stringify(datos)
+    }).then(function (r) { return r.ok ? r.json() : { ok: false }; });
+  };
+  var registro = navigator.serviceWorker.register(caja.dataset.servicio)
+    .then(function () { return navigator.serviceWorker.ready; });
+
+  var suscribe = function () {
+    return registro.then(function (r) {
+      return r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: clave() })
+        .catch(function () {
+          /* Si la clave cambió, se borra la suscripción anterior y se crea otra. */
+          return r.pushManager.getSubscription().then(function (vieja) {
+            return vieja.unsubscribe();
+          }).then(function () {
+            return r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: clave() });
+          });
+        });
+    }).then(function (s) {
+      return envia(caja.dataset.suscribir, s.toJSON()).then(function (res) {
+        if (!res.ok) { throw new Error("no guardado"); }
+        return s;
+      });
+    });
+  };
+  var activas = function () {
+    activar.hidden = true;
+    probar.hidden = false;
+    estado.textContent = "Alertas activas en este equipo.";
+  };
+  var falla = function () {
+    activar.hidden = false;
+    estado.textContent = "No se pudieron activar las alertas. Inténtalo otra vez.";
+  };
+
+  if (Notification.permission === "granted") {
+    suscribe().then(activas).catch(falla);
+  } else if (Notification.permission === "denied") {
+    estado.textContent = "Las alertas están bloqueadas. Actívalas en los permisos del navegador para este sitio.";
+  } else {
+    activar.hidden = false;
+  }
+
+  activar.addEventListener("click", function () {
+    Notification.requestPermission().then(function (p) {
+      if (p !== "granted") {
+        estado.textContent = "No diste permiso, así que no llegarán alertas a este equipo.";
+        return;
+      }
+      suscribe().then(activas).catch(falla);
+    });
+  });
+  probar.addEventListener("click", function () {
+    suscribe().then(function (s) { return envia(caja.dataset.probar, { endpoint: s.endpoint }); })
+      .then(function (res) {
+        estado.textContent = res.ok ? "Alerta enviada: debería aparecer en unos segundos." : "No se pudo enviar la alerta.";
+      }).catch(falla);
+  });
+})();

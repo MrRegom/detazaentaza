@@ -1,6 +1,7 @@
 """Rutas de la landing y del panel autogestionable movil."""
 from django.urls import path
 
+from . import views_app as app
 from . import views
 from . import views_inscripciones as ins
 
@@ -66,4 +67,8 @@ urlpatterns = [
     path("panel/inscripciones/<int:pk>/encuesta/", ins.panel_encuesta, name="panel_encuesta"),
     path("panel/inscripciones/<int:pk>/excel/", ins.panel_excel, name="panel_excel"),
     path("panel/inscripciones/persona/<int:pk>/", ins.panel_persona, name="panel_persona"),
+    path("panel/app.webmanifest", app.manifiesto, name="app_manifiesto"),
+    path("panel/sw.js", app.servicio, name="app_servicio"),
+    path("panel/avisos/suscribir/", app.suscribir, name="avisos_suscribir"),
+    path("panel/avisos/probar/", app.probar, name="avisos_probar"),
 ]
