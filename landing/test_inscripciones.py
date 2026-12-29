@@ -15,7 +15,13 @@ from PIL import Image
 
 from landing.correos import enviar_encuestas_de_manana, procesar_pagos_pendientes
 from landing.forms_inscripciones import normaliza_whatsapp
-from landing.models import Encuentro, Inscripcion, Workshop, sincronizar_encuentro
+from landing.models import (
+    Encuentro,
+    Inscripcion,
+    SiteConfiguration,
+    Workshop,
+    sincronizar_encuentro,
+)
 
 
 @override_settings(CORREO_ACTIVO=True)
@@ -282,7 +288,10 @@ class InscripcionTests(TestCase):
         self.assertEqual(Inscripcion.objects.get(email="bea@example.com").estado, "espera")
 
         def hace(horas):
-            Inscripcion.objects.filter(pk=ana.pk).update(vence=timezone.now() + timedelta(hours=48 - horas))
+            inicio = timezone.now() - timedelta(hours=horas)
+            Inscripcion.objects.filter(pk=ana.pk).update(
+                reservado_en=inicio, vence=inicio + timedelta(hours=48)
+            )
 
         mail.outbox.clear()
         for horas, total in ((5, 0), (7, 1), (8, 1), (25, 2), (30, 2)):
@@ -296,6 +305,22 @@ class InscripcionTests(TestCase):
         ana.refresh_from_db()
         self.assertEqual((ana.estado, self.e.disponibles), ("cancelada", 1))
         self.assertIn("venció", mail.outbox[-1].subject)
+
+    def test_plazos_editables_desde_el_panel(self):
+        self.client.force_login(get_user_model().objects.create_user("n", password="x", is_staff=True))
+        url = reverse("landing:panel_encuentros")
+        datos = {"guardar_plazos": "1", "horas_reserva": 3, "horas_recordatorio_1": 5, "horas_recordatorio_2": 0}
+        self.assertContains(self.client.post(url, datos), "Debe ser menor")
+        self.assertEqual(SiteConfiguration.get_solo().horas_reserva, 48)
+
+        datos["horas_recordatorio_1"] = 1
+        self.assertRedirects(self.client.post(url, datos), url)
+        site = SiteConfiguration.get_solo()
+        self.assertEqual((site.horas_reserva, site.horas_recordatorios), (3, [1]))
+
+        p = Inscripcion(encuentro=Encuentro.objects.first(), nombre="Eva", email="eva@example.com")
+        p.reservar()
+        self.assertEqual(p.vence - p.reservado_en, timedelta(hours=3))
 
     def test_pago_confirmado_detiene_los_recordatorios(self):
         self._inscribir()

@@ -318,7 +318,24 @@ class SiteConfiguration(models.Model):
         "Condiciones de reserva", max_length=900,
         default=CONDICIONES_RESERVA, db_default=CONDICIONES_RESERVA,
     )
+    horas_reserva = models.PositiveSmallIntegerField(
+        "Horas que se guarda el cupo", default=48, db_default=48,
+        help_text="Si no marcas el pago en ese tiempo, la inscripción se cancela y el cupo se libera. "
+        "El cambio vale para las inscripciones nuevas.",
+    )
+    horas_recordatorio_1 = models.PositiveSmallIntegerField(
+        "Primer recordatorio (horas después de inscribirse)", default=6, db_default=6,
+        help_text="Escribe 0 para no enviarlo.",
+    )
+    horas_recordatorio_2 = models.PositiveSmallIntegerField(
+        "Segundo recordatorio (horas después de inscribirse)", default=24, db_default=24,
+        help_text="Escribe 0 para no enviarlo.",
+    )
     updated_at = models.DateTimeField("Ultima actualizacion", auto_now=True)
+
+    @property
+    def horas_recordatorios(self) -> list[int]:
+        return sorted({h for h in (self.horas_recordatorio_1, self.horas_recordatorio_2) if h})
 
     class Meta:
         verbose_name = "Configuracion del sitio"
@@ -664,8 +681,6 @@ TEXTO_PREFERENCIAS = (
 
 
 # Una inscripción sin pagar guarda el cupo este tiempo; luego se cancela sola.
-HORAS_RESERVA = 48
-HORAS_RECORDATORIO = (6, 24)
 
 
 class Encuentro(models.Model):
@@ -810,10 +825,13 @@ class Inscripcion(models.Model):
     cafe_nota = models.CharField(max_length=200, blank=True)
     vence = models.DateTimeField(null=True, blank=True, editable=False)
     recordatorios = models.PositiveSmallIntegerField(default=0, db_default=0, editable=False)
+    reservado_en = models.DateTimeField(null=True, blank=True, editable=False)
 
     def reservar(self) -> None:
         """Guarda el cupo y reinicia el plazo de pago."""
-        self.vence = timezone.now() + timedelta(hours=HORAS_RESERVA)
+        self.reservado_en = timezone.now()
+        horas = SiteConfiguration.get_solo().horas_reserva
+        self.vence = self.reservado_en + timedelta(hours=horas)
         self.recordatorios = 0
 
     @property

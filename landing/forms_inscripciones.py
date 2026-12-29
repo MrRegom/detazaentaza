@@ -129,6 +129,26 @@ class DatosTransferenciaForm(forms.ModelForm):
         }
 
 
+class PlazosForm(forms.ModelForm):
+    horas_reserva = forms.IntegerField(
+        label=SiteConfiguration._meta.get_field("horas_reserva").verbose_name,
+        help_text=SiteConfiguration._meta.get_field("horas_reserva").help_text,
+        min_value=1, max_value=720,
+    )
+
+    class Meta:
+        model = SiteConfiguration
+        fields = ["horas_reserva", "horas_recordatorio_1", "horas_recordatorio_2"]
+
+    def clean(self):
+        datos = super().clean()
+        plazo = datos.get("horas_reserva")
+        for campo in ("horas_recordatorio_1", "horas_recordatorio_2"):
+            if plazo and (datos.get(campo) or 0) >= plazo:
+                self.add_error(campo, "Debe ser menor que las horas que se guarda el cupo.")
+        return datos
+
+
 class CafeForm(forms.Form):
     eleccion = forms.ChoiceField(label="¿Qué te preparamos?", widget=forms.RadioSelect)
     acompanamiento = forms.ChoiceField(label="¿Y para acompañar?", widget=forms.RadioSelect)

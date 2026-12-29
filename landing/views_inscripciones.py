@@ -15,7 +15,13 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from . import correos
-from .forms_inscripciones import CafeForm, DatosTransferenciaForm, EncuentroForm, InscripcionForm
+from .forms_inscripciones import (
+    CafeForm,
+    DatosTransferenciaForm,
+    EncuentroForm,
+    InscripcionForm,
+    PlazosForm,
+)
 from .models import (
     Encuentro,
     Inscripcion,
@@ -173,15 +179,25 @@ def _contexto(**extra):
 @require_http_methods(["GET", "POST"])
 def panel_encuentros(request):
     site = SiteConfiguration.get_solo()
-    datos = DatosTransferenciaForm(request.POST or None, instance=site)
-    if request.method == "POST" and datos.is_valid():
-        datos.save()
-        messages.success(request, "Datos de transferencia y condiciones guardados.")
+    es_plazos = "guardar_plazos" in request.POST
+    datos = DatosTransferenciaForm(None if es_plazos else request.POST or None, instance=site)
+    # Instancia aparte: un dato inválido no debe colarse en la página al validar.
+    plazos = PlazosForm(
+        request.POST if es_plazos else None, instance=SiteConfiguration.get_solo()
+    )
+    elegido = plazos if es_plazos else datos
+    if request.method == "POST" and elegido.is_valid():
+        elegido.save()
+        messages.success(
+            request,
+            "Plazos de pago guardados." if es_plazos
+            else "Datos de transferencia y condiciones guardados.",
+        )
         return redirect("landing:panel_encuentros")
     return render(
         request,
         "panel/encuentro_list.html",
-        _contexto(encuentros=Encuentro.objects.all(), datos=datos),
+        _contexto(encuentros=Encuentro.objects.all(), datos=datos, plazos=plazos),
     )
 
 

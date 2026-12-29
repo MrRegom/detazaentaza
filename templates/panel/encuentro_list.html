@@ -34,6 +34,14 @@
 
   <form method="post" class="panel-section-card" novalidate>
     {% csrf_token %}
+    <h2>Plazo de pago y recordatorios</h2>
+    <p class="panel-muted">Los correos se revisan una vez por hora, así que pueden llegar hasta una hora después.</p>
+    <div class="form-grid form-grid--una">{% for field in plazos %}{% include "panel/_campo.html" %}{% endfor %}</div>
+    <div class="panel-submit-bar"><button class="panel-btn panel-btn--primary" name="guardar_plazos" value="1">Guardar plazos</button></div>
+  </form>
+
+  <form method="post" class="panel-section-card" novalidate>
+    {% csrf_token %}
     <h2>Transferencia y condiciones</h2>
     <div class="form-grid form-grid--una">{% for field in datos %}{% include "panel/_campo.html" %}{% endfor %}</div>
     <div class="panel-submit-bar"><button class="panel-btn panel-btn--primary">Guardar</button></div>

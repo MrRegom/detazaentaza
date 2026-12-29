@@ -10,8 +10,6 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .models import (
-    HORAS_RECORDATORIO,
-    HORAS_RESERVA,
     Encuentro,
     Inscripcion,
     SiteConfiguration,
@@ -101,7 +99,7 @@ def enviar_encuestas_de_manana() -> int:
 
 
 def procesar_pagos_pendientes() -> dict:
-    """Recuerda el pago a las 6 y 24 horas y cancela lo que cumplió el plazo."""
+    """Recuerda el pago a las horas elegidas en el panel y cancela lo que cumplió el plazo."""
     ahora = timezone.now()
     pendientes = Inscripcion.objects.filter(
         Q(encuentro__fecha_hora__isnull=True) | Q(encuentro__fecha_hora__gt=ahora),
@@ -109,6 +107,7 @@ def procesar_pagos_pendientes() -> dict:
         vence__isnull=False,
     ).select_related("encuentro")
     hechos = {"recordatorios": 0, "canceladas": 0}
+    horas = SiteConfiguration.get_solo().horas_recordatorios
     for p in pendientes:
         # El filtro por estado evita pisar un pago confirmado mientras corre la tarea.
         sigue_pendiente = Inscripcion.objects.filter(
@@ -120,8 +119,9 @@ def procesar_pagos_pendientes() -> dict:
                 enviar("vencida", p)
                 hechos["canceladas"] += 1
             continue
-        transcurrido = ahora - (p.vence - timedelta(hours=HORAS_RESERVA))
-        toca = sum(transcurrido >= timedelta(hours=h) for h in HORAS_RECORDATORIO)
+        # Las reservadas antes de poder cambiar las horas tenían siempre 48.
+        inicio = p.reservado_en or p.vence - timedelta(hours=48)
+        toca = sum(ahora - inicio >= timedelta(hours=h) for h in horas)
         if toca > p.recordatorios and sigue_pendiente.exists() and enviar("recordatorio", p):
             sigue_pendiente.update(recordatorios=toca)
             hechos["recordatorios"] += 1
