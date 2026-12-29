@@ -20,6 +20,10 @@
       <div class="panel-alert panel-alert--error" role="status">La página expiró, ingresa de nuevo.</div>
     {% endif %}
 
+    {% if bloqueado %}
+      <div class="panel-alert panel-alert--error" role="alert">Hubo demasiados intentos. Espera 15 minutos y vuelve a probar.</div>
+    {% endif %}
+
     {% if form.non_field_errors %}
       <div class="panel-alert panel-alert--error">
         {% for error in form.non_field_errors %}{{ error }}{% endfor %}

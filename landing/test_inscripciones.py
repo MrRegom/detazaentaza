@@ -7,6 +7,7 @@ from unittest.mock import Mock, patch
 
 from django.contrib.auth import get_user_model
 from django.core import mail
+from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
@@ -372,6 +373,29 @@ class InscripcionTests(TestCase):
         with patch("landing.avisos.webpush", side_effect=WebPushException("ya no", response=Mock(status_code=410))):
             self.assertEqual(avisar("a", "b"), 0)
         self.assertEqual(Dispositivo.objects.count(), 0)
+
+    def test_frena_pruebas_de_clave(self):
+        get_user_model().objects.create_user("nat", password="Clave-segura-2026", is_staff=True)
+        url = reverse("landing:panel_login")
+        for _ in range(5):
+            self.client.post(url, {"username": "nat", "password": "mala"})
+        r = self.client.post(url, {"username": "nat", "password": "Clave-segura-2026"})
+        self.assertContains(r, "demasiados intentos")
+        # Desde otro lugar la dueña sí puede entrar, aunque se cuele un espacio al final.
+        r = self.client.post(
+            url, {"username": "nat", "password": "Clave-segura-2026 "}, HTTP_X_REAL_IP="10.0.0.9"
+        )
+        self.assertRedirects(r, reverse("landing:panel_dashboard"))
+
+    def test_frena_inscripciones_en_cadena_y_cierra_el_admin(self):
+        self.e.cupos = 50
+        self.e.save()
+        for n in range(10):
+            self._inscribir(f"p{n}@example.com")
+        self.assertEqual(Inscripcion.objects.count(), 8)
+        self.assertEqual(self.client.get("/admin/").status_code, 404)
+        with self.assertRaises(ValidationError):
+            validate_password("con espacio 2026")
 
     def test_pago_confirmado_detiene_los_recordatorios(self):
         self._inscribir()

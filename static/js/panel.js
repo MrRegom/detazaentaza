@@ -222,3 +222,23 @@
       }).catch(falla);
   });
 })();
+
+/* Contraseñas: botón para verlas y sin espacios al crear una nueva. */
+(function () {
+  "use strict";
+  document.querySelectorAll('input[type="password"]').forEach(function (campo) {
+    if (campo.autocomplete === "new-password") {
+      campo.addEventListener("input", function () { campo.value = campo.value.replace(/\s/g, ""); });
+    }
+    var boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "ver-clave";
+    boton.textContent = "Ver contraseña";
+    boton.addEventListener("click", function () {
+      var ver = campo.type === "password";
+      campo.type = ver ? "text" : "password";
+      boton.textContent = ver ? "Ocultar contraseña" : "Ver contraseña";
+    });
+    campo.insertAdjacentElement("afterend", boton);
+  });
+})();

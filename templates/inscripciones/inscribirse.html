@@ -22,6 +22,7 @@
 {% if form.en_espera %}
   <form method="post" class="tarjeta" novalidate>
     {% csrf_token %}
+    {% if form.non_field_errors %}<p class="error" role="alert">{{ form.non_field_errors.0 }}</p>{% endif %}
     <label class="campo">Nombre y apellido {{ form.nombre }}<small class="error">{{ form.nombre.errors.0 }}</small></label>
     <label class="campo">Correo electrónico {{ form.email }}<small class="error">{{ form.email.errors.0 }}</small></label>
     <div class="trampa" aria-hidden="true">{{ form.sitio_web }}</div>
@@ -36,7 +37,7 @@
   {% include "inscripciones/_pasos.html" with paso=1 %}
   <form method="post" class="tarjeta" novalidate>
     {% csrf_token %}
-    {% if form.errors %}<p class="error" role="alert">Revisa los datos marcados.</p>{% endif %}
+    {% if form.non_field_errors %}<p class="error" role="alert">{{ form.non_field_errors.0 }}</p>{% elif form.errors %}<p class="error" role="alert">Revisa los datos marcados.</p>{% endif %}
     <label class="campo">Nombre y apellido {{ form.nombre }}<small class="error">{{ form.nombre.errors.0 }}</small></label>
     <label class="campo">Correo electrónico {{ form.email }}<small class="error">{{ form.email.errors.0 }}</small></label>
     <label class="campo">Tu WhatsApp <span class="telefono"><span class="prefijo">+56 9</span>{{ form.whatsapp }}</span><small class="nota">Escribe los 8 números. Si es de otro país, empieza con +.</small><small class="error">{{ form.whatsapp.errors.0 }}</small></label>

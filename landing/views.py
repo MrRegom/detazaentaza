@@ -16,6 +16,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
+from . import limites
 from .forms_inscripciones import InscripcionTallerForm
 from .forms import (
     AboutForm,
@@ -529,18 +530,29 @@ def panel_login_view(request):
     if request.user.is_authenticated and request.user.is_staff:
         return redirect("landing:panel_dashboard")
 
-    form = AuthenticationForm(request, data=request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        user = form.get_user()
-        if user.is_staff:
-            login(request, user)
-            return redirect("landing:panel_dashboard")
-        form.add_error(None, "Tu cuenta no tiene permisos para administrar la agenda.")
+    datos = request.POST.copy() if request.method == "POST" else None
+    bloqueado = datos is not None and limites.acceso_bloqueado(request, datos.get("username", ""))
+    form = AuthenticationForm(request, data=None if bloqueado else datos)
+    if datos is not None and not bloqueado:
+        clave = datos.get("password", "")
+        # El teclado del celular suele colar un espacio al final: se prueba sin él.
+        if clave != clave.strip() and not form.is_valid():
+            datos["password"] = clave.strip()
+            form = AuthenticationForm(request, data=datos)
+        if form.is_valid():
+            user = form.get_user()
+            if user.is_staff:
+                limites.olvidar_fallos(request, user.username)
+                login(request, user)
+                return redirect("landing:panel_dashboard")
+            form.add_error(None, "Tu cuenta no tiene permisos para administrar la agenda.")
+        else:
+            limites.anotar_fallo(request, datos.get("username", ""))
 
     return render(
         request,
         "panel/login.html",
-        {"form": form, "site": site},
+        {"form": form, "site": site, "bloqueado": bloqueado},
     )
 
 

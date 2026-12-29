@@ -135,6 +135,7 @@ AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
     },
+    {"NAME": "landing.limites.SinEspacios"},
 ]
 
 LANGUAGE_CODE = "es-cl"

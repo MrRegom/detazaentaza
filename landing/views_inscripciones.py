@@ -16,7 +16,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from . import avisos, correos
+from . import avisos, correos, limites
 from .forms_inscripciones import (
     CafeForm,
     DatosTransferenciaForm,
@@ -74,13 +74,19 @@ def inscribirse(request, pk):
             if request.method == "POST" and form.is_valid():
                 if form.cleaned_data["sitio_web"]:
                     return redirect("landing:home")
-                inscripcion = form.save(commit=False)
-                inscripcion.encuentro = encuentro
-                inscripcion.monto = 0 if en_espera else _valor(encuentro, inscripcion.tipo)
-                inscripcion.estado = Estado.ESPERA if en_espera else Estado.PENDIENTE
-                if not en_espera:
-                    inscripcion.reservar()
-                inscripcion.save()
+                correo = form.cleaned_data["email"]
+                if limites.demasiadas_inscripciones(request, correo):
+                    form.add_error(None, "Recibimos varias inscripciones seguidas. "
+                                   "Prueba en una hora o escríbenos por WhatsApp.")
+                else:
+                    inscripcion = form.save(commit=False)
+                    inscripcion.encuentro = encuentro
+                    inscripcion.monto = 0 if en_espera else _valor(encuentro, inscripcion.tipo)
+                    inscripcion.estado = Estado.ESPERA if en_espera else Estado.PENDIENTE
+                    if not en_espera:
+                        inscripcion.reservar()
+                    inscripcion.save()
+                    limites.anotar_inscripcion(request, correo)
     if inscripcion:  # el correo sale con el cupo ya guardado
         correos.enviar("recibida", inscripcion)
         avisos.avisar_inscripcion(inscripcion)

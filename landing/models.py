@@ -928,3 +928,10 @@ class Dispositivo(models.Model):
 
     def __str__(self) -> str:
         return f"{self.usuario} · {self.creado:%d/%m/%Y}"
+
+
+class Intento(models.Model):
+    """Rastro breve para frenar abusos. Guarda una huella, no la IP ni el correo."""
+
+    clave = models.CharField(max_length=64, db_index=True)
+    creado = models.DateTimeField(auto_now_add=True, db_index=True)
