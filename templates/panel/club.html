@@ -1,0 +1,32 @@
+{% extends "panel/base_panel.html" %}
+{% block title %}Integrantes del Club | Panel{% endblock %}
+{% block panel_content %}
+<div class="panel-page-head">
+  <div>
+    <h1>Integrantes del Club</h1>
+    <p>Anota a quienes vinieron antes de que existiera la página. Las que paguen desde ahora se reconocen solas.</p>
+  </div>
+  <a class="panel-btn panel-btn--ghost panel-btn--sm" href="{% url 'landing:panel_encuentros' %}">Volver</a>
+</div>
+<form method="post" class="panel-section-card panel-bloque panel-form">
+  {% csrf_token %}
+  <div class="field">
+    <label for="lista">Pega la lista, una persona por línea</label>
+    <span class="field-help">Nombre y número o correo. Ejemplo: Camila Soto 9 1234 5678</span>
+    <textarea id="lista" name="lista" rows="6" required></textarea>
+  </div>
+  <button class="panel-btn panel-btn--primary">Agregar a la lista</button>
+</form>
+<section class="panel-section-card panel-bloque">
+  <h2>En la lista{% if integrantes %} <span class="contador">{{ integrantes|length }}</span>{% endif %}</h2>
+  {% for i in integrantes %}
+  <article class="rapida">
+    <div class="rapida-datos"><strong>{{ i }}</strong><p class="panel-muted">{% if i.whatsapp %}+{{ i.whatsapp }} {% endif %}{{ i.email }}</p></div>
+    <form method="post" data-confirma="¿Quitar a {{ i }} de la lista?">{% csrf_token %}
+      <input type="hidden" name="quitar" value="{{ i.pk }}">
+      <button class="panel-btn panel-btn--ghost panel-btn--sm">Quitar</button>
+    </form>
+  </article>
+  {% empty %}<p class="panel-muted">Todavía no hay nadie anotado.</p>{% endfor %}
+</section>
+{% endblock %}

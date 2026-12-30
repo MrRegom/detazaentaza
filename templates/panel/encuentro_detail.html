@@ -20,15 +20,17 @@
   <div class="stat-box"><span class="stat-label">Pendientes</span><strong>{{ pendientes }}</strong></div>
   <div class="stat-box"><span class="stat-label">Cupos libres</span><strong>{{ encuentro.disponibles }}</strong></div>
 </div>
+{% if kits %}<p class="panel-muted panel-bloque">🎁 Kits de bienvenida: {{ kits }}.</p>{% endif %}
 {% if espera %}<p class="panel-muted panel-bloque">{{ espera }} en lista de espera.</p>{% endif %}
 
 {% if encuentro.publicado %}<p class="panel-bloque"><a class="panel-link-quiet" href="{% url 'landing:inscribirse' encuentro.pk %}" target="_blank" rel="noopener">Ver el formulario de inscripción ↗</a></p>{% endif %}
 
-{% if encuentro.lista_cafe or encuentro.lista_acompanamiento %}
+{% if encuentro.lista_cafe or encuentro.lista_acompanamiento or encuentro.lista_momento %}
 <section class="panel-section-card panel-bloque">
   <h2>Encuesta de café</h2>
   {% if cafe %}<ul class="conteo">{% for opcion, n in cafe %}<li><strong>{{ n }}</strong> {{ opcion }}</li>{% endfor %}</ul>{% elif not acompanamientos %}<p class="panel-muted">Aún no hay respuestas.</p>{% endif %}
   {% if acompanamientos %}<p class="panel-muted">Para acompañar:</p><ul class="conteo">{% for opcion, n in acompanamientos %}<li><strong>{{ n }}</strong> {{ opcion }}</li>{% endfor %}</ul>{% endif %}
+  {% if momentos %}<p class="panel-muted">{{ encuentro.momento_pregunta }}</p><ul class="conteo">{% for opcion, n in momentos %}<li><strong>{{ n }}</strong> {{ opcion }}</li>{% endfor %}</ul>{% endif %}
   {% if sin_respuesta %}<p class="panel-muted">Sin responder: {{ sin_respuesta|join:", " }}.</p>{% endif %}
   <form method="post" action="{% url 'landing:panel_encuesta' encuentro.pk %}">{% csrf_token %}
     <button class="panel-btn panel-btn--ghost panel-btn--sm">Enviar por correo a quienes faltan</button>
@@ -44,12 +46,20 @@
   <button class="panel-btn panel-btn--ghost panel-btn--sm">Filtrar</button>
 </form>
 
+{% if canceladas %}
+<form method="post" action="{% url 'landing:panel_quitar_canceladas' encuentro.pk %}" class="panel-bloque" data-confirma="¿Pasar las {{ canceladas }} canceladas a Eliminados? Puedes recuperarlas después.">{% csrf_token %}
+  <button class="panel-btn panel-btn--ghost panel-btn--sm">Quitar canceladas de la lista ({{ canceladas }})</button>
+</form>
+{% endif %}
+
 <div class="panel-form-layout">
   {% for p in personas %}
     <article class="panel-section-card persona persona--{{ p.estado }}">
       <div class="section-row-head">
         <div>
           <strong>{{ p.nombre }}</strong>
+          {% if p.inscrita_por %}<p class="panel-muted">Inscrita por {{ p.inscrita_por }}</p>{% endif %}
+          {% if p.tipo == "nueva" and p.estado != "cancelada" and p.estado != "espera" %}<p class="panel-muted">🎁 Lleva kit de bienvenida</p>{% endif %}
           <p class="panel-muted">{{ p.email }} {% if p.whatsapp %}· +{{ p.whatsapp }} {% endif %}· {{ p.monto|pesos }}{% if p.acepta_grupo %} · quiere entrar al grupo{% endif %}</p>
           {% if p.verificar %}<p class="field-error">Dice ser del Club, pero no tiene pagos anteriores aquí. Verifica.</p>{% endif %}
           {% if p.estado == "pendiente" and p.vence %}<p class="panel-muted">Cupo reservado hasta el {{ p.vence|date:"j/m H:i" }}.</p>{% endif %}
@@ -57,6 +67,7 @@
         </div>
         <a class="panel-btn panel-btn--ghost panel-btn--sm" href="{{ p.enlace_wa }}" target="_blank" rel="noopener noreferrer">{% if p.whatsapp %}WhatsApp{% else %}Correo{% endif %}</a>
       </div>
+      {% if p.grupo_n > 1 %}<div class="persona-pagar">{% include "panel/_marcar_grupo.html" %}</div>{% endif %}
       {% if p.estado == "pendiente" or p.estado == "espera" %}<div class="persona-pagar">{% include "panel/_marcar_pagada.html" %}</div>{% endif %}
       <form method="post" action="{% url 'landing:panel_persona' p.pk %}" class="persona-cambios">
         {% csrf_token %}
@@ -64,6 +75,7 @@
         <select name="tipo" aria-label="Tipo de {{ p.nombre }}">{% for v, t in tipos %}<option value="{{ v }}" {% if p.tipo == v %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
         <button class="panel-btn panel-btn--primary panel-btn--sm">Guardar</button>
       </form>
+      {% if p.estado == "cancelada" %}<form method="post" action="{% url 'landing:panel_quitar_canceladas' encuentro.pk %}">{% csrf_token %}<input type="hidden" name="persona" value="{{ p.pk }}"><button class="panel-btn panel-btn--ghost panel-btn--sm">Quitar de la lista</button></form>{% endif %}
     </article>
   {% empty %}
     <div class="panel-empty"><p>No hay inscripciones{% if filtro %} con ese filtro{% endif %}.</p></div>

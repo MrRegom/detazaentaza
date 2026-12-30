@@ -65,7 +65,7 @@ class LandingTests(TestCase):
         self.assertNotIn("Aquí va el mensaje de una participante", html)
         self.assertIn("Experiencias de té &amp; Degustaciones", html)
         self.assertIn("Descubre nuevas variedades, conoce marcas colaboradoras", html)
-        self.assertIn("Cada sesión propone una temática especial, degustaciones", html)
+        self.assertNotIn("Cada sesión propone una temática especial, degustaciones", html)  # la clienta pidió quitarlo por repetido
 
         # Criterio obligatorio del brief: eliminar completamente esta categoria
         self.assertNotIn("Manualidades &amp; Proyectos creativos", html)

@@ -35,20 +35,32 @@
   </section>
 
   {% include "inscripciones/_pasos.html" with paso=1 %}
-  <form method="post" class="tarjeta" novalidate>
+  <form method="post" class="tarjeta" novalidate data-grupo data-club="{% url 'landing:consulta_club' e.pk %}">
     {% csrf_token %}
-    {% if form.non_field_errors %}<p class="error" role="alert">{{ form.non_field_errors.0 }}</p>{% elif form.errors %}<p class="error" role="alert">Revisa los datos marcados.</p>{% endif %}
+    {% if form.non_field_errors %}<p class="error" role="alert">{{ form.non_field_errors.0 }}</p>{% elif form.errors or grupo.total_error_count %}<p class="error" role="alert">Revisa los datos marcados.</p>{% endif %}
+    <div class="persona-datos" data-persona>
     <label class="campo">Nombre y apellido {{ form.nombre }}<small class="error">{{ form.nombre.errors.0 }}</small></label>
     <label class="campo">Correo electrónico {{ form.email }}<small class="error">{{ form.email.errors.0 }}</small></label>
     <label class="campo">Tu WhatsApp <span class="telefono"><span class="prefijo">+56 9</span>{{ form.whatsapp }}</span><small class="nota">Escribe los 8 números. Si es de otro país, empieza con +.</small><small class="error">{{ form.whatsapp.errors.0 }}</small></label>
+    <p class="saludo" role="status" hidden></p>
+    </div>
     <p class="nota">Al ingresar tu número de WhatsApp, podrás formar parte del grupo del Club Journal de Tecitos, donde compartimos información de nuestros próximos encuentros y acceso anticipado a los cupos.</p>
     <label class="casilla">{{ form.acepta_grupo }} <span>{{ form.acepta_grupo.label }}</span></label>
 
-    <fieldset>
-      <legend>Tipo de participante</legend>
-      {% for opcion in form.tipo %}<label class="casilla">{{ opcion.tag }} <span>{{ opcion.choice_label }}</span></label>{% endfor %}
-      <small class="error">{{ form.tipo.errors.0 }}</small>
-    </fieldset>
+    <section class="acompanantes">
+      <h2>¿Vienes con alguien?</h2>
+      <p class="nota">Anótalas aquí y pagan todo junto, con un solo comprobante.</p>
+      {{ grupo.management_form }}
+      <div data-lista>{% for f in grupo %}{% include "inscripciones/_acompanante.html" %}{% endfor %}</div>
+      <button type="button" class="agregar">＋ Agregar acompañante</button>
+      <template data-molde>{% with f=grupo.empty_form %}{% include "inscripciones/_acompanante.html" %}{% endwith %}</template>
+    </section>
+
+    <section class="resumen-pago" aria-live="polite" hidden>
+      <ul></ul>
+      <p><span>Total a transferir</span><strong></strong></p>
+    </section>
+    <p class="nota">Participante nueva: {{ e.precio_nueva|pesos }} (incluye kit de bienvenida). Si ya has venido: {{ e.precio_antigua|pesos }}. Lo reconocemos por tu número o correo.</p>
 
     <label class="casilla">{{ form.acepta_condiciones }} <span>{{ form.acepta_condiciones.label }}</span></label>
     <small class="error">{{ form.acepta_condiciones.errors.0 }}</small>
@@ -58,7 +70,7 @@
     </details>
 
     <div class="trampa" aria-hidden="true">{{ form.sitio_web }}</div>
-    <button type="submit" class="boton">Inscribirme</button>
+    <button type="submit" class="boton" data-enviar>Inscribirme</button>
   </form>
 {% else %}
   <p><a class="boton" href="{% url 'landing:home' %}">Volver a la página</a></p>

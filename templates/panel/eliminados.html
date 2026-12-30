@@ -1,0 +1,26 @@
+{% extends "panel/base_panel.html" %}
+{% block title %}Eliminados | Panel{% endblock %}
+{% block panel_content %}
+<div class="panel-page-head">
+  <div><h1>Eliminados</h1><p>Nada se borra: aquí queda guardado y puedes recuperarlo.</p></div>
+  <a class="panel-btn panel-btn--ghost panel-btn--sm" href="{% url 'landing:panel_encuentros' %}">Volver</a>
+</div>
+<section class="panel-section-card panel-bloque">
+  <h2>Encuentros</h2>
+  {% for e in encuentros %}
+  <article class="rapida">
+    <div class="rapida-datos"><strong>{{ e.titulo }}</strong><p class="panel-muted">{{ e.fecha_hora|date:"j/m/Y H:i"|default:"Sin fecha" }}</p></div>
+    <form method="post">{% csrf_token %}<input type="hidden" name="encuentro" value="{{ e.pk }}"><button class="panel-btn panel-btn--ghost panel-btn--sm">Recuperar</button></form>
+  </article>
+  {% empty %}<p class="panel-muted">No hay encuentros eliminados.</p>{% endfor %}
+</section>
+<section class="panel-section-card panel-bloque">
+  <h2>Inscripciones canceladas que quitaste</h2>
+  {% for p in personas %}
+  <article class="rapida">
+    <div class="rapida-datos"><strong>{{ p.nombre }}</strong><p class="panel-muted">{{ p.encuentro.titulo }} · {{ p.email }}{% if p.whatsapp %} · +{{ p.whatsapp }}{% endif %}</p></div>
+    <form method="post">{% csrf_token %}<input type="hidden" name="persona" value="{{ p.pk }}"><button class="panel-btn panel-btn--ghost panel-btn--sm">Recuperar</button></form>
+  </article>
+  {% empty %}<p class="panel-muted">No hay ninguna.</p>{% endfor %}
+</section>
+{% endblock %}

@@ -9,7 +9,7 @@ from django.utils import timezone
 from PIL import Image, ImageOps
 
 from .forms import _foto, _validate_image_upload
-from .models import Encuentro, Inscripcion, SiteConfiguration, Workshop
+from .models import Encuentro, Inscripcion, Integrante, SiteConfiguration, Workshop
 
 
 def normaliza_whatsapp(valor: str) -> str:
@@ -24,6 +24,56 @@ def normaliza_whatsapp(valor: str) -> str:
     return numero
 
 
+def completa_whatsapp(valor: str) -> str:
+    """El formulario ya muestra "+56 9": con 8 dígitos se completa solo."""
+    if re.fullmatch(r"(\s*\d){8}\s*", valor):
+        valor = "569" + valor
+    return normaliza_whatsapp(valor)
+
+
+MAX_ACOMPANANTES = 5
+
+
+class AcompananteForm(forms.Form):
+    nombre = forms.CharField(
+        max_length=120, error_messages={"required": "Escribe su nombre."},
+        widget=forms.TextInput(attrs={"autocomplete": "off", "placeholder": "Nombre y apellido"}),
+    )
+    whatsapp = forms.CharField(
+        max_length=20, error_messages={"required": "Escribe su número."},
+        widget=forms.TextInput(attrs={"type": "tel", "inputmode": "tel", "autocomplete": "off", "placeholder": "1234 5678"}),
+    )
+    email = forms.EmailField(
+        required=False, error_messages={"invalid": "Revisa el correo."},
+        widget=forms.EmailInput(attrs={"autocomplete": "off", "placeholder": "Opcional"}),
+    )
+
+    def __init__(self, *args, encuentro=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.encuentro = encuentro
+
+    def clean_whatsapp(self):
+        numero = completa_whatsapp(self.cleaned_data["whatsapp"])
+        if self.encuentro and self.encuentro.inscripciones.filter(
+            whatsapp=numero, estado__in=[Inscripcion.Estado.PENDIENTE, Inscripcion.Estado.PAGADA]
+        ).exists():
+            raise forms.ValidationError("Ese número ya está inscrito en este encuentro.")
+        return numero
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].lower()
+        if email and self.encuentro and self.encuentro.inscripciones.filter(email__iexact=email).exclude(
+            estado=Inscripcion.Estado.CANCELADA
+        ).exists():
+            raise forms.ValidationError("Ese correo ya está inscrito en este encuentro.")
+        return email
+
+
+AcompanantesFormSet = forms.formset_factory(
+    AcompananteForm, extra=0, max_num=MAX_ACOMPANANTES, validate_max=True
+)
+
+
 class InscripcionForm(forms.ModelForm):
     acepta_condiciones = forms.BooleanField(
         label="He leído y acepto las condiciones de reserva y asistencia.",
@@ -34,14 +84,13 @@ class InscripcionForm(forms.ModelForm):
 
     class Meta:
         model = Inscripcion
-        fields = ["nombre", "email", "whatsapp", "tipo", "acepta_grupo"]
+        fields = ["nombre", "email", "whatsapp", "acepta_grupo"]
         widgets = {
             "nombre": forms.TextInput(attrs={"autocomplete": "name"}),
             "email": forms.EmailInput(attrs={"autocomplete": "email", "placeholder": "nombre@correo.cl"}),
             "whatsapp": forms.TextInput(
                 attrs={"type": "tel", "autocomplete": "tel", "inputmode": "tel", "placeholder": "1234 5678"}
             ),
-            "tipo": forms.RadioSelect,
         }
         labels = {"acepta_grupo": "Autorizo que me agreguen al grupo del Club Journal de Tecitos."}
         error_messages = {"email": {"invalid": "Revisa el correo. Ejemplo: nombre@correo.cl"}}
@@ -50,22 +99,16 @@ class InscripcionForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.encuentro = encuentro
         self.en_espera = en_espera
+        self.fields["email"].required = True
         if en_espera:  # la lista de espera solo pide nombre y correo
-            for campo in ("whatsapp", "tipo", "acepta_grupo", "acepta_condiciones"):
+            for campo in ("whatsapp", "acepta_grupo", "acepta_condiciones"):
                 del self.fields[campo]
             return
         self.fields["whatsapp"].required = True
-        self.fields["tipo"].choices = [
-            (Inscripcion.Tipo.NUEVA, f"Participante nueva · ${encuentro.precio_nueva:,}".replace(",", ".")),
-            (Inscripcion.Tipo.ANTIGUA, f"Ya soy parte del Club · ${encuentro.precio_antigua:,}".replace(",", ".")),
-        ]
 
     def clean_whatsapp(self):
         valor = self.cleaned_data["whatsapp"]
-        # El formulario ya muestra "+56 9": con 8 dígitos se completa solo.
-        if re.fullmatch(r"(\s*\d){8}\s*", valor):
-            valor = "569" + valor
-        return normaliza_whatsapp(valor)
+        return completa_whatsapp(self.cleaned_data["whatsapp"])
 
     def clean_email(self):
         email = self.cleaned_data["email"].lower()
@@ -85,6 +128,32 @@ class InscripcionForm(forms.ModelForm):
         return email
 
 
+def leer_integrantes(texto: str) -> tuple[int, list[str]]:
+    """Una persona por línea, con su nombre y número o correo en cualquier orden."""
+    nuevas, malas = 0, []
+    for linea in filter(None, (l.strip() for l in texto.splitlines())):
+        correo = re.search(r"[^\s,;<>]+@[^\s,;<>]+\.[A-Za-z]{2,}", linea)
+        resto = linea.replace(correo.group(), " ") if correo else linea
+        telefono = re.search(r"\+?\d[\d ().-]{6,}\d", resto)
+        numero = ""
+        if telefono:
+            try:
+                numero = completa_whatsapp(telefono.group())
+                resto = resto.replace(telefono.group(), " ")
+            except forms.ValidationError:
+                pass
+        email = correo.group().lower() if correo else ""
+        if not (numero or email):
+            malas.append(linea[:40])
+            continue
+        nombre = " ".join(re.sub(r"[,;:\t|]+", " ", resto).split()).strip(" -")[:120]
+        ya = Integrante.objects.filter(whatsapp=numero) if numero else Integrante.objects.filter(email=email)
+        if not ya.exists():
+            Integrante.objects.create(nombre=nombre, whatsapp=numero, email=email)
+            nuevas += 1
+    return nuevas, malas
+
+
 def _fecha_hora():
     return forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M")
 
@@ -96,6 +165,7 @@ class EncuentroForm(forms.ModelForm):
             "taller", "titulo", "descripcion", "fecha_hora", "lugar", "precio_nueva", "precio_antigua",
             "cupos", "umbral_ultimos", "cierre", "publicado", "info_previa", "cafe_opciones",
             "acompanamiento_opciones",
+            "momento_pregunta", "momento_opciones",
             "texto_nota", "cafe_cierre",
         ]
         widgets = {
@@ -103,6 +173,7 @@ class EncuentroForm(forms.ModelForm):
             "info_previa": forms.Textarea(attrs={"rows": 4}),
             "cafe_opciones": forms.Textarea(attrs={"rows": 4}),
             "acompanamiento_opciones": forms.Textarea(attrs={"rows": 4}),
+            "momento_opciones": forms.Textarea(attrs={"rows": 3}),
             "fecha_hora": _fecha_hora(),
             "cierre": _fecha_hora(),
             "cafe_cierre": _fecha_hora(),
@@ -159,14 +230,17 @@ class PlazosForm(forms.ModelForm):
 class CafeForm(forms.Form):
     eleccion = forms.ChoiceField(label="¿Qué te preparamos?", widget=forms.RadioSelect)
     acompanamiento = forms.ChoiceField(label="¿Y para acompañar?", widget=forms.RadioSelect)
+    momento = forms.ChoiceField(label="¿En qué momento?", widget=forms.RadioSelect)
     nota = forms.CharField(
         label="Algo que debamos saber (opcional)", required=False, max_length=200,
     )
 
-    def __init__(self, *args, opciones, acompanamientos, texto_nota="", **kwargs):
+    def __init__(self, *args, opciones, acompanamientos, texto_nota="", momentos=(), pregunta="", **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["nota"].help_text = texto_nota
-        for campo, lista in (("eleccion", opciones), ("acompanamiento", acompanamientos)):
+        if pregunta:
+            self.fields["momento"].label = pregunta
+        for campo, lista in (("eleccion", opciones), ("acompanamiento", acompanamientos), ("momento", momentos)):
             if lista:
                 self.fields[campo].choices = [(o[:80], o[:80]) for o in lista]
             else:
@@ -207,6 +281,8 @@ class InscripcionTallerForm(forms.Form):
     info_previa = _texto("info_previa", 7, max_length=1200)
     cafe_opciones = _texto("cafe_opciones", 4)
     acompanamiento_opciones = _texto("acompanamiento_opciones", 4)
+    momento_pregunta = forms.CharField(label="Pregunta del momento (encuesta)", required=False, max_length=160)
+    momento_opciones = _texto("momento_opciones", 3)
     texto_nota = forms.CharField(
         label=Encuentro._meta.get_field("texto_nota").verbose_name,
         help_text=Encuentro._meta.get_field("texto_nota").help_text,
@@ -219,12 +295,13 @@ class InscripcionTallerForm(forms.Form):
     )
 
     def __init__(self, *args, taller, **kwargs):
-        previo = taller.encuentros.order_by("-pk").first() if taller.pk else None
+        previo = taller.encuentros.filter(eliminado__isnull=True).order_by("-pk").first() if taller.pk else None
         self.actual = None if previo and previo.ya_paso else previo
         base = previo or Encuentro()
         inicial = {c: getattr(base, c) for c in (
             "cupos", "precio_nueva", "precio_antigua",
             "info_previa", "cafe_opciones", "acompanamiento_opciones", "foto_correo",
+            "momento_pregunta", "momento_opciones",
             "texto_nota",
         )}
         if self.actual:
@@ -244,6 +321,8 @@ class InscripcionTallerForm(forms.Form):
 
     def clean(self):
         datos = super().clean()
+        if not datos.get("momento_pregunta"):
+            datos["momento_pregunta"] = Encuentro._meta.get_field("momento_pregunta").default
         inicio, cierre = datos.get("fecha_hora"), datos.get("cierre")
         if inicio and inicio <= timezone.now():
             self.add_error("fecha_hora", "Esta fecha y hora ya pasaron. Elige una futura.")

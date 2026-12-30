@@ -1,0 +1,5 @@
+{% load landing_tags %}<form method="post" action="{% url 'landing:panel_grupo' p.pk %}" data-confirma="¿Confirmar el pago de las {{ p.grupo_n }} personas del grupo ({{ p.grupo_total|pesos }})?">
+  {% csrf_token %}
+  <input type="hidden" name="volver" value="{{ request.get_full_path }}">
+  <button class="panel-btn panel-btn--primary panel-btn--sm">Marcar grupo pagado ({{ p.grupo_n }} · {{ p.grupo_total|pesos }})</button>
+</form>

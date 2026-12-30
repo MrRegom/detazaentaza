@@ -54,3 +54,28 @@ input:focus-visible, summary:focus-visible, .boton:focus-visible { outline: 3px 
 .pasos li[aria-current] { border-color: var(--coral); color: var(--tinta); font-weight: 600; }
 .pasos + h1 { margin-top: 24px; }
 .datos { margin-top: 16px; }
+.sugerencias { display: flex; flex-wrap: wrap; gap: 6px; }
+.sugerencias:empty { display: none; }
+.sugerencias button { min-height: 36px; padding: 4px 12px; border: 1px solid #cbb9a8; border-radius: 99px; background: var(--papel); font: inherit; font-size: 0.9rem; font-weight: 500; color: inherit; cursor: pointer; }
+.sugerencias button:hover { border-color: var(--coral); background: var(--rubor); }
+.persona-datos { display: flex; flex-direction: column; gap: 18px; }
+.saludo { margin: 0; padding: 12px 16px; border-radius: 10px; background: #fde3de; font-weight: 600; }
+.saludo[hidden], .agregar[hidden], .resumen-pago[hidden] { display: none; }
+.acompanantes { display: flex; flex-direction: column; gap: 12px; padding-top: 18px; border-top: 1px solid var(--rubor); }
+.acompanantes h2 { margin: 0; }
+.acompanantes [data-lista] { display: flex; flex-direction: column; gap: 14px; }
+.acompanantes [data-lista]:empty { display: none; }
+.acompanante { display: flex; flex-direction: column; gap: 14px; padding: 16px; border: 1px solid var(--rubor); border-radius: 12px; }
+.acompanante-cabeza { display: flex; justify-content: space-between; align-items: center; }
+.quitar { min-height: 36px; border: 0; background: none; font: inherit; color: #9c2f1f; text-decoration: underline; cursor: pointer; }
+.agregar { min-height: 52px; border: 1.5px dashed var(--tinta); border-radius: 12px; background: none; font: 600 1rem "Figtree", system-ui, sans-serif; color: inherit; cursor: pointer; }
+.agregar:hover { background: var(--rubor); }
+.resumen-pago { padding: 18px 20px; border-radius: 12px; background: var(--tinta); color: var(--papel); }
+.resumen-pago ul { margin: 0 0 10px; padding: 0; list-style: none; }
+.resumen-pago li, .resumen-pago p { display: flex; justify-content: space-between; gap: 16px; padding: 4px 0; }
+.resumen-pago p { align-items: baseline; border-top: 1px solid #ffffff40; padding-top: 10px; }
+.resumen-pago strong { font: 600 1.8rem "Fraunces", Georgia, serif; }
+.resumen-pago p { flex-wrap: wrap; }
+.resumen-pago p span { white-space: nowrap; }
+.integrantes-grupo { margin: 0 0 14px; padding: 0; list-style: none; }
+.integrantes-grupo li { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; border-bottom: 1px solid var(--rubor); }

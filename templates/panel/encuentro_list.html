@@ -9,6 +9,7 @@
   <a href="{% url 'landing:panel_encuentro_nuevo' %}" class="panel-btn panel-btn--primary">+ Nuevo encuentro</a>
 </div>
 
+<p class="panel-bloque"><a class="panel-btn panel-btn--ghost panel-btn--sm" href="{% url 'landing:panel_club' %}">☕ Integrantes del Club</a> <a class="panel-btn panel-btn--ghost panel-btn--sm" href="{% url 'landing:panel_eliminados' %}">🗑 Eliminados</a></p>
 {% if not correo_activo %}<div class="panel-alert panel-alert--error panel-bloque">Los correos automáticos todavía no están configurados. Las inscripciones funcionan igual.</div>{% endif %}
 {% if not site.transfer_data %}<div class="panel-alert panel-alert--error panel-bloque">Falta escribir los datos para transferir (abajo).</div>{% endif %}
 
@@ -40,6 +41,7 @@
         <a class="panel-btn panel-btn--primary panel-btn--sm" href="{% url 'landing:panel_encuentro' e.pk %}">Ver inscritas</a>
         <a class="panel-btn panel-btn--ghost panel-btn--sm" href="{% url 'landing:panel_encuentro_editar' e.pk %}">Editar</a>
         <form method="post" action="{% url 'landing:panel_encuentro_duplicar' e.pk %}">{% csrf_token %}<button class="panel-btn panel-btn--ghost panel-btn--sm">Duplicar</button></form>
+        <form method="post" action="{% url 'landing:panel_encuentro_eliminar' e.pk %}" data-confirma="¿Eliminar «{{ e.titulo }}»? Pasa a Eliminados y puedes recuperarlo.">{% csrf_token %}<button class="panel-btn panel-btn--ghost panel-btn--sm">Eliminar</button></form>
       </div>
     </article>
   {% empty %}

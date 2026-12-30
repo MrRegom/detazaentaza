@@ -1,10 +1,12 @@
 {% extends "inscripciones/correos/base.html" %}
 {% load landing_tags %}
-{% block titulo %}Tu cupo te espera{% endblock %}
+{% block titulo %}{% if ultimo %}¡Último aviso para confirmar tu cupo!{% else %}Tu cupo te espera{% endif %}{% endblock %}
 {% block cuerpo %}
-<p style="margin:0 0 16px">Hola {{ p.nombre }}, aún no vemos tu pago para <strong>{{ e.titulo }}</strong>.</p>
-<p style="margin:0 0 16px">Te guardamos el cupo hasta el <strong>{{ p.vence|date:"l j \d\e F, H:i" }} h</strong>. Después se libera para otra persona.</p>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 22px"><tr><td bgcolor="#f5efe7" style="padding:20px 22px;border-radius:6px"><span style="color:#806b5e">Valor a transferir</span><br><span style="font:bold 32px Georgia,'Times New Roman',serif">{{ p.monto|pesos }}</span><br><br>{% if site.transfer_data %}{{ site.transfer_data|linebreaksbr }}{% else %}Escríbenos y te enviamos los datos de transferencia.{% endif %}</td></tr></table>
+<p style="margin:0 0 16px">Hola {{ p.nombre }}, {% if ultimo %}tu inscripción a <strong>{{ e.titulo }}</strong> continúa pendiente de pago.{% else %}aún no vemos reflejado tu pago para <strong>{{ e.titulo }}</strong>.{% endif %}</p>
+<p style="margin:0 0 16px">{% if ultimo %}Te recordamos que tienes hasta el <strong>{{ p.vence|default:grupo.0.vence|date:"l j \d\e F, \a \l\a\s H:i" }} h</strong> para realizar tu transferencia y confirmar tu participación.{% else %}Te guardamos tu cupo hasta el <strong>{{ p.vence|default:grupo.0.vence|date:"l j \d\e F, \a \l\a\s H:i" }} h</strong>.{% endif %}</p>
+<div style="margin:0 0 16px">{{ texto_aviso|linebreaks }}</div>
+{% include "inscripciones/correos/_grupo.html" %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 22px"><tr><td bgcolor="#f5efe7" style="padding:20px 22px;border-radius:6px"><span style="color:#806b5e">Valor a transferir</span><br><span style="font:bold 32px Georgia,'Times New Roman',serif">{{ total|pesos }}</span><br><br>{% if site.transfer_data %}{{ site.transfer_data|linebreaksbr }}{% else %}Escríbenos y te enviamos los datos de transferencia.{% endif %}</td></tr></table>
 <table role="presentation" cellpadding="0" cellspacing="0" style="margin:26px auto 8px"><tr><td bgcolor="#2c1b17" style="border-radius:3px"><a href="{{ enlace_wa }}" style="display:inline-block;padding:15px 30px;font:bold 15px 'Helvetica Neue',Helvetica,Arial,sans-serif;color:#f5efe7;text-decoration:none">Enviar comprobante por WhatsApp</a></td></tr></table>
 <p style="margin:14px 0 0;text-align:center;font-size:13px;color:#806b5e">Si ya realizaste tu transferencia, puedes ignorar este mensaje. Una vez verificado el pago, recibirás tu correo de confirmación.</p>
 {% endblock %}

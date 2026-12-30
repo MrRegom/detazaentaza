@@ -3,8 +3,9 @@
 Se acerca "{{ e.titulo }}" ({{ e.fecha_hora|date:"l j \d\e F, H:i" }}).{% if e.lugar %}
 Lugar: {{ e.lugar }}{% endif %}
 
-Cuéntanos qué te preparamos:
-{{ enlace_cafe }}
+{% if solo_ella %}Cuéntanos qué te preparamos:
+{{ enlace_cafe }}{% else %}Elige el pedido de cada una, o reenvíales su enlace:{% for x in grupo %}
+{{ x.nombre }}: {{ x.url_cafe }}{% endfor %}{% endif %}
 
 Puedes cambiar tu respuesta {% if e.cafe_cierre %}hasta el {{ e.cafe_cierre|date:"j \d\e F, H:i" }}{% else %}hasta que comience el encuentro{% endif %}.
 

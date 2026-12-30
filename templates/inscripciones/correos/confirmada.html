@@ -3,6 +3,7 @@
 {% block titulo %}¡Tu cupo está confirmado!{% endblock %}
 {% block cuerpo %}
 <p style="margin:0 0 16px">Hola {{ p.nombre }}, recibimos tu pago. Ya tienes tu lugar en <strong>{{ e.titulo }}</strong>.</p>
+{% if grupo|length > 1 %}<p style="margin:0 0 16px">Confirmadas contigo: {% for x in grupo %}{% if not forloop.first %}{{ x.nombre }}{% if not forloop.last %}, {% endif %}{% endif %}{% endfor %}.</p>{% endif %}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 22px;border-top:1px solid #e8d9c9">
 <tr><td width="70" style="padding:11px 0;border-bottom:1px solid #e8d9c9;color:#806b5e">Cuándo</td><td style="padding:11px 0;border-bottom:1px solid #e8d9c9">{{ e.fecha_hora|date:"l j \d\e F, H:i" }} h</td></tr>
 {% if e.lugar %}<tr><td style="padding:11px 0;border-bottom:1px solid #e8d9c9;color:#806b5e">Dónde</td><td style="padding:11px 0;border-bottom:1px solid #e8d9c9">{{ e.lugar }}</td></tr>{% endif %}

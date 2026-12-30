@@ -484,11 +484,11 @@ def landing_view(request):
         )
         for taller in workshops:
             if isinstance(taller, Workshop):
-                previo = taller.encuentros.order_by("-pk").first()
+                previo = taller.encuentros.filter(eliminado__isnull=True).order_by("-pk").first()
                 vigente = previo and previo.publicado and not previo.ya_paso and previo.fecha_hora
                 taller.inscripcion = previo if vigente else None
                 primera = next(iter(taller.dates.all()), None)
-                taller.consulta = (
+                taller.consulta = taller.wa_consulta.strip() or (
                     primera.built_whatsapp_message
                     if primera
                     else f"Hola Natali! Quiero consultar por '{taller.title}'."

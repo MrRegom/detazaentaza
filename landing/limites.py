@@ -73,6 +73,15 @@ def anotar_inscripcion(request, correo: str) -> None:
     _anotar(*_claves_inscripcion(request, correo))
 
 
+def demasiadas_consultas(request) -> bool:
+    """Evita que se prueben números en serie para saber quién ya vino."""
+    clave = _huella("club", ip(request))
+    if _cuantos(clave, VENTANA_INSCRIPCION) >= 60:
+        return True
+    _anotar(clave)
+    return False
+
+
 class SinEspacios:
     """Validador de contraseñas nuevas."""
 

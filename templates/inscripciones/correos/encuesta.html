@@ -7,6 +7,8 @@
 <tr><td width="70" style="padding:11px 0;border-bottom:1px solid #e8d9c9;color:#806b5e">Cuándo</td><td style="padding:11px 0;border-bottom:1px solid #e8d9c9">{{ e.fecha_hora|date:"l j \d\e F, H:i" }} h</td></tr>
 {% if e.lugar %}<tr><td style="padding:11px 0;border-bottom:1px solid #e8d9c9;color:#806b5e">Dónde</td><td style="padding:11px 0;border-bottom:1px solid #e8d9c9">{{ e.lugar }}</td></tr>{% endif %}
 </table>
-<table role="presentation" cellpadding="0" cellspacing="0" style="margin:26px auto 8px"><tr><td bgcolor="#2c1b17" style="border-radius:3px"><a href="{{ enlace_cafe }}" style="display:inline-block;padding:15px 30px;font:bold 15px 'Helvetica Neue',Helvetica,Arial,sans-serif;color:#f5efe7;text-decoration:none">Elegir mi pedido</a></td></tr></table>
+{% if solo_ella %}<table role="presentation" cellpadding="0" cellspacing="0" style="margin:26px auto 8px"><tr><td bgcolor="#2c1b17" style="border-radius:3px"><a href="{{ enlace_cafe }}" style="display:inline-block;padding:15px 30px;font:bold 15px 'Helvetica Neue',Helvetica,Arial,sans-serif;color:#f5efe7;text-decoration:none">Elegir mi pedido</a></td></tr></table>{% else %}<p style="margin:0 0 12px">Elige el pedido de cada una, o reenvíales su enlace:</p>
+{% for x in grupo %}<p style="margin:0 0 10px"><a href="{{ x.url_cafe }}" style="display:inline-block;padding:12px 22px;border-radius:3px;background:#2c1b17;font:bold 14px 'Helvetica Neue',Helvetica,Arial,sans-serif;color:#f5efe7;text-decoration:none">Pedido de {{ x.nombre }}</a></p>
+{% endfor %}{% endif %}
 <p style="margin:14px 0 0;text-align:center;font-size:13px;color:#806b5e">Puedes cambiar tu respuesta {% if e.cafe_cierre %}hasta el {{ e.cafe_cierre|date:"j \d\e F, H:i" }}{% else %}hasta que comience el encuentro{% endif %}.</p>
 {% endblock %}

@@ -120,15 +120,21 @@
   <section class="panel-section-card">
     <h2>Inscripción en línea</h2>
     <p class="panel-muted">Con estado «Inscripciones abiertas» y una fecha, la tarjeta muestra «Inscribirme» y «Consultar». Con «Próximamente» se muestra como adelanto, con lista de espera.</p>
-    <div class="form-grid">{% for field in inscripcion %}{% include "panel/_campo.html" %}{% endfor %}</div>
+    <div class="form-grid">{% for field in inscripcion %}{% include "panel/_campo.html" %}{% endfor %}
+      <div class="field field--full">
+        <label for="{{ form.wa_consulta.id_for_label }}">{{ form.wa_consulta.label }}</label>
+        {{ form.wa_consulta }}
+        <span class="field-help">{{ form.wa_consulta.help_text }}</span>
+      </div>
+    </div>
     {% if inscripcion.actual %}<p><a class="panel-btn panel-btn--ghost panel-btn--sm" href="{% url 'landing:panel_encuentro' inscripcion.actual.pk %}">Ver inscritas y lista de espera</a></p>{% endif %}
   </section>
 
-  <section class="panel-section-card">
+  <details class="panel-section-card otras-fechas"{% if not inscripcion.actual.fecha_hora %} open{% endif %}>
+    <summary>Fechas sin inscripción en línea (opcional)</summary>
     <div class="section-row-head">
       <div>
-        <h2>Otras fechas (sin inscripción en línea)</h2>
-        <p class="panel-muted">Agrega una o varias fechas para este taller. Para talleres por confirmar, elige “Por confirmar (aviso)”.</p>
+        <p class="panel-muted">Solo sirven para un taller que no tiene «Fecha y hora del encuentro» arriba: la tarjeta muestra estas fechas con un botón de WhatsApp. Si arriba hay fecha, no necesitas llenar nada aquí.</p>
       </div>
       <button type="button" class="panel-btn panel-btn--ghost panel-btn--sm" data-add-formset="dates">
         + Agregar fecha
@@ -211,7 +217,7 @@
         </div>
       </div>
     </template>
-  </section>
+  </details>
 
   <div class="panel-submit-bar">
     <button type="submit" class="panel-btn panel-btn--primary">Guardar cambios</button>

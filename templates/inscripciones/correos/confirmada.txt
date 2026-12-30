@@ -1,6 +1,7 @@
 {% autoescape off %}Hola {{ p.nombre }},
 
-¡Recibimos tu pago! Tu cupo para "{{ e.titulo }}" está confirmado.
+¡Recibimos tu pago! Tu cupo para "{{ e.titulo }}" está confirmado.{% if grupo|length > 1 %}
+Confirmadas contigo: {% for x in grupo %}{% if not forloop.first %}{{ x.nombre }}{% if not forloop.last %}, {% endif %}{% endif %}{% endfor %}.{% endif %}
 
 Fecha: {{ e.fecha_hora|date:"l j \d\e F, H:i" }}{% if e.lugar %}
 Lugar: {{ e.lugar }}{% endif %}{% if e.info_previa %}

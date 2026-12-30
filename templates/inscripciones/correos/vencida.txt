@@ -1,6 +1,6 @@
 {% autoescape off %}Hola {{ p.nombre }},
 
-No alcanzamos a ver tu pago para "{{ e.titulo }}", así que liberamos el cupo.
+No alcanzamos a ver tu pago para "{{ e.titulo }}", así que liberamos {% if grupo|length > 1 %}los {{ grupo|length }} cupos de tu grupo: {% for x in grupo %}{{ x.nombre }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}el cupo{% endif %}.
 
 Si ya habías transferido, escríbenos al {{ site.whatsapp_display }}. Si quieres participar, puedes inscribirte de nuevo: {{ enlace_inscripcion }}
 

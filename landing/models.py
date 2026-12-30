@@ -24,6 +24,18 @@ AVISO_PLAZO = (
     "\n¡Esperamos verte pronto!"
 )
 
+# En los avisos de pago el saludo y la frase con la fecha son fijos; se edita lo que sigue.
+TEXTO_AVISO_1 = (
+    "Después de ese plazo, se liberará para otra persona.\n\n"
+    "Si deseas participar de este encuentro, recuerda realizar tu transferencia para confirmar tu cupo.\n\n"
+    "¡Nos encantará compartir esta experiencia contigo! 🌷"
+)
+TEXTO_AVISO_2 = (
+    "Si el pago no se recibe dentro de este plazo, tu inscripción se cancelará y el cupo quedará "
+    "disponible para otra persona.\n\n"
+    "¡Esperamos que puedas acompañarnos en esta linda experiencia! 🌷"
+)
+
 
 class SiteConfiguration(models.Model):
     """Configuracion editable de contacto y portada (registro unico)."""
@@ -332,6 +344,16 @@ class SiteConfiguration(models.Model):
         help_text="En el correo va después de «Te lo guardamos hasta el (día y hora)», que se pone solo.",
         default=AVISO_PLAZO, db_default=AVISO_PLAZO,
     )
+    correo_aviso_1 = models.TextField(
+        "Primer aviso de pago", max_length=800,
+        help_text="Antes va, solo: el saludo, el taller y «Te guardamos tu cupo hasta el (día y hora)».",
+        default=TEXTO_AVISO_1, db_default=TEXTO_AVISO_1,
+    )
+    correo_aviso_2 = models.TextField(
+        "Último aviso de pago", max_length=800,
+        help_text="Antes va, solo: el saludo, el taller y «Tienes hasta el (día y hora) para transferir».",
+        default=TEXTO_AVISO_2, db_default=TEXTO_AVISO_2,
+    )
     horas_reserva = models.PositiveSmallIntegerField(
         "Horas que se guarda el cupo", default=48, db_default=48,
         help_text="Si no marcas el pago en ese tiempo, la inscripción se cancela y el cupo se libera. "
@@ -383,6 +405,11 @@ class Workshop(models.Model):
 
     title = models.CharField("Título del taller", max_length=140)
     slug = models.SlugField("Identificador URL", max_length=160, unique=True, blank=True)
+    wa_consulta = models.CharField(
+        "Mensaje de WhatsApp del botón «Consultar» (opcional)", max_length=220,
+        blank=True, default="", db_default="",
+        help_text="Si lo dejas vacío, se escribe solo con el nombre del taller.",
+    )
     slot_role = models.CharField(
         "Ubicación en agenda",
         max_length=20,
@@ -733,6 +760,16 @@ class Encuentro(models.Model):
         "Acompañamientos de la encuesta (uno por línea)", blank=True, default="", db_default="",
         help_text="Lo que ofrezca la cafetería. Si lo dejas vacío, no se pregunta.",
     )
+    momento_pregunta = models.CharField(
+        "Pregunta del momento (encuesta)", max_length=160,
+        default="¿En qué momento prefieres disfrutar de tu consumo?",
+        db_default="¿En qué momento prefieres disfrutar de tu consumo?",
+    )
+    momento_opciones = models.TextField(
+        "Opciones del momento", blank=True, default="", db_default="",
+        help_text="Una por línea. Déjalo vacío para no hacer la pregunta.",
+    )
+    eliminado = models.DateTimeField(null=True, blank=True, editable=False)
     texto_nota = models.CharField(
         "Texto bajo «Algo que debamos saber»", max_length=200, blank=True,
         default=TEXTO_PREFERENCIAS, db_default=TEXTO_PREFERENCIAS,
@@ -798,10 +835,14 @@ class Encuentro(models.Model):
         return [l.strip() for l in self.acompanamiento_opciones.splitlines() if l.strip()]
 
     @property
+    def lista_momento(self) -> list[str]:
+        return [l.strip() for l in self.momento_opciones.splitlines() if l.strip()]
+
+    @property
     def encuesta_abierta(self) -> bool:
         if not self.fecha_hora:
             return False
-        return bool(self.lista_cafe or self.lista_acompanamiento) and timezone.now() < min(
+        return bool(self.lista_cafe or self.lista_acompanamiento or self.lista_momento) and timezone.now() < min(
             self.cafe_cierre or self.fecha_hora, self.fecha_hora
         )
 
@@ -825,8 +866,13 @@ class Inscripcion(models.Model):
         Encuentro, on_delete=models.PROTECT, related_name="inscripciones"
     )
     nombre = models.CharField("Nombre y apellido", max_length=120)
-    email = models.EmailField("Correo electrónico")
+    # En las acompañantes el correo es opcional: responde quien las inscribió.
+    email = models.EmailField("Correo electrónico", blank=True)
     whatsapp = models.CharField("Número de WhatsApp", max_length=20, blank=True)
+    titular = models.ForeignKey(
+        "self", on_delete=models.SET_NULL, null=True, blank=True, editable=False,
+        related_name="acompanantes",
+    )
     tipo = models.CharField(
         "Tipo de participante", max_length=10, choices=Tipo.choices, default=Tipo.NUEVA
     )
@@ -837,6 +883,8 @@ class Inscripcion(models.Model):
     cafe_eleccion = models.CharField(max_length=80, blank=True)
     cafe_acompanamiento = models.CharField(max_length=80, blank=True, default="", db_default="")
     cafe_nota = models.CharField(max_length=200, blank=True)
+    cafe_momento = models.CharField(max_length=80, blank=True, default="", db_default="")
+    eliminada = models.DateTimeField(null=True, blank=True, editable=False)
     vence = models.DateTimeField(null=True, blank=True, editable=False)
     recordatorios = models.PositiveSmallIntegerField(default=0, db_default=0, editable=False)
     reservado_en = models.DateTimeField(null=True, blank=True, editable=False)
@@ -850,7 +898,7 @@ class Inscripcion(models.Model):
 
     @property
     def pedido_cafe(self) -> str:
-        return " + ".join(x for x in (self.cafe_eleccion, self.cafe_acompanamiento) if x)
+        return " + ".join(x for x in (self.cafe_eleccion, self.cafe_acompanamiento, self.cafe_momento) if x)
     creada = models.DateTimeField(auto_now_add=True)
     pagada_en = models.DateTimeField(null=True, blank=True)
 
@@ -862,29 +910,66 @@ class Inscripcion(models.Model):
 
     @property
     def es_antigua_verificada(self) -> bool:
-        """Tiene un pago confirmado en otro encuentro con el mismo correo o WhatsApp."""
-        misma = models.Q(email__iexact=self.email)
-        if self.whatsapp:
-            misma |= models.Q(whatsapp=self.whatsapp)
-        return (
-            Inscripcion.objects.filter(estado=self.Estado.PAGADA)
-            .filter(misma)
-            .exclude(encuentro_id=self.encuentro_id)
-            .exists()
-        )
+        return es_del_club(self.email, self.whatsapp, excluir_encuentro=self.encuentro_id)
+
+    @property
+    def cabeza_id(self) -> int:
+        """Quien hizo la inscripción: ella misma o quien la anotó."""
+        return self.titular_id or self.pk
+
+    def grupo(self):
+        return Inscripcion.objects.filter(models.Q(pk=self.cabeza_id) | models.Q(titular_id=self.cabeza_id))
+
+    @property
+    def correo_de_contacto(self) -> str:
+        return self.email or (self.titular.email if self.titular_id else "")
+
+
+class Integrante(models.Model):
+    """Quien ya vino antes de que existiera la página: se le cobra como del Club."""
+
+    nombre = models.CharField(max_length=120, blank=True)
+    whatsapp = models.CharField(max_length=20, blank=True, db_index=True)
+    email = models.EmailField(blank=True, db_index=True)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["nombre", "id"]
+
+    def __str__(self) -> str:
+        return self.nombre or self.whatsapp or self.email
+
+
+def es_del_club(email: str = "", whatsapp: str = "", excluir_encuentro=None) -> bool:
+    """Ya vino una vez: está en la lista del panel o tiene un pago confirmado."""
+    misma = models.Q()
+    if email:
+        misma |= models.Q(email__iexact=email)
+    if whatsapp:
+        misma |= models.Q(whatsapp=whatsapp)
+    if not misma:
+        return False
+    if Integrante.objects.filter(misma).exists():
+        return True
+    pagadas = Inscripcion.objects.filter(
+        misma, estado=Inscripcion.Estado.PAGADA, encuentro__eliminado__isnull=True
+    )
+    if excluir_encuentro:
+        pagadas = pagadas.exclude(encuentro_id=excluir_encuentro)
+    return pagadas.exists()
 
 
 # Lo que se conserva al repetir un taller, ya sea con una fecha nueva o al duplicarlo.
 CONFIGURACION_REPETIBLE = (
     "precio_nueva", "precio_antigua", "cupos", "umbral_ultimos",
     "info_previa", "cafe_opciones", "acompanamiento_opciones", "foto_correo",
-    "texto_nota",
+    "texto_nota", "momento_pregunta", "momento_opciones",
 )
 
 
 def duplicar_taller(taller: Workshop) -> Workshop:
     """Copia un taller con su configuración, en borrador y sin fecha."""
-    origen = taller.encuentros.order_by("-pk").first()
+    origen = taller.encuentros.filter(eliminado__isnull=True).order_by("-pk").first()
     copia = Workshop.objects.get(pk=taller.pk)
     copia.pk = None
     copia._state.adding = True
@@ -908,7 +993,7 @@ def sincronizar_encuentro(
 
     Un encuentro que ya pasó queda como historial: la siguiente fecha crea uno nuevo.
     """
-    anterior = taller.encuentros.order_by("-pk").first()
+    anterior = taller.encuentros.filter(eliminado__isnull=True).order_by("-pk").first()
     actual = None if anterior and anterior.ya_paso else anterior
     if actual is None:
         hace_falta = (datos or {}).get("fecha_hora") or taller.status == Workshop.Status.UPCOMING

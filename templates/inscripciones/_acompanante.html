@@ -1,0 +1,7 @@
+<div class="acompanante" data-persona>
+  <div class="acompanante-cabeza"><strong>Acompañante <span data-numero></span></strong><button type="button" class="quitar">Quitar</button></div>
+  <label class="campo">Nombre {{ f.nombre }}<small class="error">{{ f.nombre.errors.0 }}</small></label>
+  <label class="campo">WhatsApp <span class="telefono"><span class="prefijo">+56 9</span>{{ f.whatsapp }}</span><small class="error">{{ f.whatsapp.errors.0 }}</small></label>
+  <label class="campo"><span>Correo <span class="nota">(opcional)</span></span> {{ f.email }}<small class="error">{{ f.email.errors.0 }}</small></label>
+  <p class="saludo" role="status" hidden></p>
+</div>

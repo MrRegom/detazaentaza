@@ -7,7 +7,8 @@ El cupo queda confirmado cuando recibamos tu transferencia.{% if plazo %}
 
 {{ plazo }}{% endif %}
 
-Valor a transferir: {{ p.monto|pesos }}
+{% include "inscripciones/correos/_grupo.txt" %}
+Valor a transferir: {{ total|pesos }}
 
 {{ site.transfer_data|default:"Escríbenos por WhatsApp para enviarte los datos de transferencia." }}
 

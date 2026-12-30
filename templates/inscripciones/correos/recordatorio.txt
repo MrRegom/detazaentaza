@@ -1,10 +1,12 @@
-{% load landing_tags %}{% autoescape off %}Hola {{ p.nombre }},
+{% load landing_tags %}{% autoescape off %}Hola {{ p.nombre }}, {% if ultimo %}tu inscripción a {{ e.titulo }} continúa pendiente de pago.
 
-Aún no vemos tu pago para "{{ e.titulo }}".
+Te recordamos que tienes hasta el {{ p.vence|default:grupo.0.vence|date:"l j \d\e F, \a \l\a\s H:i" }} h para realizar tu transferencia y confirmar tu participación.{% else %}aún no vemos reflejado tu pago para {{ e.titulo }}.
 
-Te guardamos el cupo hasta el {{ p.vence|date:"l j \d\e F, H:i" }} h. Después se libera para otra persona.
+Te guardamos tu cupo hasta el {{ p.vence|default:grupo.0.vence|date:"l j \d\e F, \a \l\a\s H:i" }} h.{% endif %}
 
-Valor a transferir: {{ p.monto|pesos }}
+{{ texto_aviso }}
+{% include "inscripciones/correos/_grupo.txt" %}
+Valor a transferir: {{ total|pesos }}
 
 {{ site.transfer_data|default:"Escríbenos por WhatsApp para enviarte los datos de transferencia." }}
 

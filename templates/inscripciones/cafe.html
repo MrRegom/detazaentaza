@@ -22,6 +22,13 @@
       <small class="error">{{ form.acompanamiento.errors.0 }}</small>
     </fieldset>
     {% endif %}
+    {% if form.momento %}
+    <fieldset>
+      <legend>{{ form.momento.label }}</legend>
+      {% for opcion in form.momento %}<label class="casilla">{{ opcion.tag }} <span>{{ opcion.choice_label }}</span></label>{% endfor %}
+      <small class="error">{{ form.momento.errors.0 }}</small>
+    </fieldset>
+    {% endif %}
     <label class="campo">{{ form.nota.label }} {{ form.nota }}<small class="nota">{{ form.nota.help_text }}</small></label>
     <button type="submit" class="boton">Guardar mi respuesta</button>
   </form>

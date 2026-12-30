@@ -69,6 +69,7 @@ class WorkshopForm(forms.ModelForm):
             "placeholder_variant",
             "duration_text",
             "location_text",
+            "wa_consulta",
             "show_price",
             "price_text",
             "includes_text",
@@ -287,9 +288,12 @@ class MensajesForm(forms.ModelForm):
             "wa_aviso",
             "wa_arma",
             "correo_plazo",
+            "correo_aviso_1",
+            "correo_aviso_2",
         ]
         widgets = {campo: forms.Textarea(attrs={"rows": 3}) for campo in fields}
         widgets["correo_plazo"] = forms.Textarea(attrs={"rows": 5})
+        widgets["correo_aviso_1"] = widgets["correo_aviso_2"] = forms.Textarea(attrs={"rows": 8})
 
 
 class SeccionTestimoniosForm(forms.ModelForm):

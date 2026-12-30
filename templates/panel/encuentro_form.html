@@ -13,7 +13,7 @@
   </div>
 </form>
 {% if not nuevo %}
-<form method="post" action="{% url 'landing:panel_encuentro_eliminar' encuentro.pk %}" class="panel-submit-bar" onsubmit="return confirm('¿Eliminar este encuentro?')">
+<form method="post" action="{% url 'landing:panel_encuentro_eliminar' encuentro.pk %}" class="panel-submit-bar" onsubmit="return confirm('¿Eliminar este encuentro? Pasa a Eliminados y puedes recuperarlo.')">
   {% csrf_token %}<button class="panel-btn panel-btn--ghost panel-btn--sm panel-btn--danger">Eliminar encuentro</button>
 </form>
 {% endif %}

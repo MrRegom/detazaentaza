@@ -18,13 +18,14 @@ from PIL import Image
 from pywebpush import WebPushException
 
 from landing.avisos import avisar
-from landing.correos import aviso_plazo, enviar_encuestas_de_manana, procesar_pagos_pendientes
-from landing.forms_inscripciones import InscripcionForm, normaliza_whatsapp
+from landing.correos import aviso_plazo, enviar_encuesta, enviar_encuestas_de_manana, procesar_pagos_pendientes
+from landing.forms_inscripciones import InscripcionForm, leer_integrantes, normaliza_whatsapp
 from landing.models import (
     AVISO_PLAZO,
     Dispositivo,
     Encuentro,
     Inscripcion,
+    Integrante,
     SiteConfiguration,
     Workshop,
     sincronizar_encuentro,
@@ -317,7 +318,7 @@ class InscripcionTests(TestCase):
             hace(horas)
             procesar_pagos_pendientes()
             self.assertEqual(len(mail.outbox), total, horas)
-        self.assertIn("falta el pago", mail.outbox[-1].subject)
+        self.assertIn("Último aviso", mail.outbox[-1].subject)
 
         hace(49)
         self.assertEqual(procesar_pagos_pendientes(), {"recordatorios": 0, "canceladas": 1})
@@ -406,6 +407,103 @@ class InscripcionTests(TestCase):
         self.assertIn("&lt;b&gt;", aviso_plazo("<b>", vence)[1])
         # El texto guardado antes, con la frase incluida, no la repite.
         self.assertEqual(aviso_plazo("Te lo guardamos hasta el {fecha} h. " + AVISO_PLAZO, vence)[0], texto)
+
+    def _grupo(self, *otras):
+        extra = {"a-TOTAL_FORMS": str(len(otras)), "a-INITIAL_FORMS": "0", "a-MAX_NUM_FORMS": "5"}
+        for i, (nombre, numero) in enumerate(otras):
+            extra[f"a-{i}-nombre"], extra[f"a-{i}-whatsapp"] = nombre, numero
+        return self._inscribir(**extra)
+
+    def test_grupo_con_un_solo_pago_y_valor_segun_si_ya_vino(self):
+        self.e.cupos = 3
+        self.e.save()
+        leer_integrantes("Fran Soto 9 2222 2222\nsin datos")
+        self.assertEqual(Integrante.objects.get().nombre, "Fran Soto")
+        url = reverse("landing:consulta_club", args=[self.e.pk])
+        self.assertEqual(self.client.post(url, {"whatsapp": "2222 2222"}).json(), {"club": True, "valor": self.e.precio_antigua})
+
+        self.assertContains(self._grupo(("Camila", "3333 3333"), ("Fran", "2222 2222"), ("Sol", "4444 4444")), "Solo quedan 3 cupos")
+        self.assertContains(self._grupo(("Camila", "1234 5678")), "propio número")
+        self.assertEqual(Inscripcion.objects.count(), 0)
+        self._grupo(("Camila", "3333 3333"), ("Fran", "2222 2222"))
+        ana, camila, fran = Inscripcion.objects.order_by("pk")
+        self.assertEqual((camila.titular, fran.titular), (ana, ana))
+        self.assertEqual([p.tipo for p in (ana, camila, fran)], ["nueva", "nueva", "antigua"])
+        total = f"{2 * self.e.precio_nueva + self.e.precio_antigua:,}".replace(",", ".")
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn(total, mail.outbox[0].body)
+
+        # Un recordatorio y un vencimiento por grupo, siempre a quien inscribió.
+        Inscripcion.objects.update(reservado_en=timezone.now() - timedelta(hours=7))
+        self.assertEqual(procesar_pagos_pendientes()["recordatorios"], 1)
+        self.assertEqual(mail.outbox[-1].to, ["ana@example.com"])
+
+        self._admin()
+        self.assertContains(self.client.get(reverse("landing:panel_dashboard")), "Marcar grupo pagado")
+        self.assertContains(self.client.get(reverse("landing:panel_encuentro", args=[self.e.pk])), "Inscrita por")
+        self.client.post(reverse("landing:panel_grupo", args=[ana.pk]))
+        self.assertEqual(Inscripcion.objects.filter(estado="pagada").count(), 3)
+
+        # La encuesta de quienes no dejaron correo llega a quien las inscribió.
+        mail.outbox.clear()
+        self.assertEqual(enviar_encuesta(self.e), 3)
+        self.assertEqual(len(mail.outbox), 1)
+        for p in (ana, camila, fran):
+            self.assertIn(p.token, mail.outbox[0].body)
+
+    def test_grupo_sin_pago_se_libera_completo(self):
+        self.e.cupos = 5
+        self.e.save()
+        self._grupo(("Camila", "3333 3333"))
+        Inscripcion.objects.update(vence=timezone.now() - timedelta(minutes=1))
+        mail.outbox.clear()
+        self.assertEqual(procesar_pagos_pendientes()["canceladas"], 2)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("Camila", mail.outbox[0].body)
+
+    def test_primer_y_ultimo_aviso_de_pago(self):
+        self._inscribir()
+        for horas, asunto in ((7, "Tu cupo te espera"), (25, "Último aviso")):
+            Inscripcion.objects.update(reservado_en=timezone.now() - timedelta(hours=horas))
+            procesar_pagos_pendientes()
+            self.assertIn(asunto, mail.outbox[-1].subject)
+        self.assertIn("continúa pendiente de pago", mail.outbox[-1].body)
+        self.assertIn("Esperamos que puedas acompañarnos", mail.outbox[-1].body)
+        SiteConfiguration.objects.update(correo_aviso_1="Texto propio de Natali <3")
+        Inscripcion.objects.update(recordatorios=0, reservado_en=timezone.now() - timedelta(hours=7))
+        procesar_pagos_pendientes()
+        self.assertIn("Texto propio de Natali <3", mail.outbox[-1].body)
+        self.assertIn("Texto propio de Natali &lt;3", mail.outbox[-1].alternatives[0][0])
+        self.assertRegex(mail.outbox[-1].body, r"hasta el \S+ \d+ de \w+, a las \d\d:\d\d h")
+
+    def test_momento_de_consumo_y_eliminados_recuperables(self):
+        self.e.momento_opciones = "Al inicio\nA mitad"
+        self.e.cafe_opciones = "Latte"
+        self.e.save()
+        self._inscribir()
+        p = Inscripcion.objects.get()
+        Inscripcion.objects.update(estado="pagada")
+        url = reverse("landing:cafe", args=[p.token])
+        self.assertContains(self.client.get(url), "En qué momento prefieres")
+        self.client.post(url, {"eleccion": "Latte", "momento": "A mitad"})
+        self.assertIn("A mitad", Inscripcion.objects.get().pedido_cafe)
+
+        self._admin()
+        Inscripcion.objects.update(estado="cancelada")
+        lista = reverse("landing:panel_encuentro", args=[self.e.pk])
+        self.client.post(reverse("landing:panel_quitar_canceladas", args=[self.e.pk]))
+        self.assertNotContains(self.client.get(lista), "Ana Prueba")
+        eliminados = reverse("landing:panel_eliminados")
+        self.assertContains(self.client.get(eliminados), "Ana Prueba")
+        self.client.post(eliminados, {"persona": p.pk})
+        self.assertContains(self.client.get(lista), "Ana Prueba")
+
+        self.client.post(reverse("landing:panel_encuentro_eliminar", args=[self.e.pk]))
+        editar = reverse("landing:panel_encuentro_editar", args=[self.e.pk])
+        self.assertNotContains(self.client.get(reverse("landing:panel_encuentros")), editar)
+        self.assertContains(self.client.get(eliminados), "Club de prueba")
+        self.client.post(eliminados, {"encuentro": self.e.pk})
+        self.assertContains(self.client.get(reverse("landing:panel_encuentros")), editar)
 
     def test_pago_confirmado_detiene_los_recordatorios(self):
         self._inscribir()

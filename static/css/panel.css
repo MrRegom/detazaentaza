@@ -713,3 +713,5 @@ input, textarea { caret-color: var(--p-coral); }
 .persona[hidden] { display: none; }
 .app-caja [hidden] { display: none; }
 .ver-clave { align-self: flex-start; min-height: 32px; padding: 0; border: 0; background: none; color: var(--p-coral); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+.otras-fechas > summary { cursor: pointer; font-weight: 700; font-size: 1.1rem; }
+.otras-fechas[open] > summary { margin-bottom: 10px; }

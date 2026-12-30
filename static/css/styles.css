@@ -568,3 +568,10 @@ html:not(.motion) .carrusel-pausa { display: none; }
   .abanico h3 { margin-top: 0; font-size: 1.25rem; }
   .abanico p { font-size: 14.5px; line-height: 1.5; }
 }
+
+/* La clienta pidió que «Tu ocasión» se lea como el resto de la página en el computador. */
+@media (min-width: 900px) {
+  .exp-titulo .antetitulo { font-size: 16px; }
+  .exp-intro { font-size: 17px; }
+  .indice button { font-size: 17px; }
+}
