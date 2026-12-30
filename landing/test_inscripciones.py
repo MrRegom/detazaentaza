@@ -532,6 +532,13 @@ class InscripcionTests(TestCase):
         self.assertContains(
             self.client.get(reverse("landing:panel_clienta", args=[nueva.pk])), "Encuentro pasado"
         )
+        excel = self.client.get(reverse("landing:panel_estadisticas_excel"), {"periodo": "todo"})
+        libro = load_workbook(BytesIO(excel.content))
+        self.assertEqual(libro.sheetnames, ["Resumen", "Por mes", "Encuentros", "Clientas", "Inscripciones"])
+        self.assertEqual(libro["Resumen"]["B4"].value, 45000)
+        demo = self.client.get(url, {"ejemplo": "1"})
+        self.assertContains(demo, "Datos de ejemplo")
+        self.assertNotContains(demo, "Ana Prueba")
         antes.eliminado = timezone.now()
         antes.save()
         self.assertEqual(self.client.get(url, {"periodo": "todo"}).context["d"]["recibido"], 20000)

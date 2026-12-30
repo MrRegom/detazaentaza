@@ -1,14 +1,14 @@
 """Pantallas de estadísticas, clientas y entrega de kits."""
 from urllib.parse import quote
 
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_POST
 
-from . import estadisticas
+from . import estadisticas, estadisticas_excel
 from .models import Inscripcion
 from .views import _staff_required
 from .views_inscripciones import _contexto, _wa
@@ -31,13 +31,30 @@ def panel_estadisticas(request):
     periodo = request.GET.get("periodo")
     if periodo not in estadisticas.PERIODOS:
         periodo = "12m"
-    datos = estadisticas.resumen(periodo)
+    es_ejemplo = request.GET.get("ejemplo") == "1"
+    datos = estadisticas.resumen(periodo, estadisticas.ejemplo() if es_ejemplo else None)
+    if es_ejemplo:
+        datos["por_invitar"] = []
     for c in datos["por_invitar"]:
         _con_enlace(c, f"Hola {c['nombre'].split()[0]}! Te echamos de menos en De Taza en Taza 🌷")
     return _pagina(
-        request, "panel/estadisticas.html", periodo=periodo, d=datos,
-        periodos=[(k, v[0]) for k, v in estadisticas.PERIODOS.items()], kits=estadisticas.kits(),
+        request, "panel/estadisticas.html", periodo=periodo, d=datos, ejemplo=es_ejemplo,
+        periodos=[(k, v[0]) for k, v in estadisticas.PERIODOS.items()], kits=[] if es_ejemplo else estadisticas.kits(),
     )
+
+
+@_staff_required
+@require_GET
+def panel_estadisticas_excel(request):
+    periodo = request.GET.get("periodo")
+    if periodo not in estadisticas.PERIODOS:
+        periodo = "12m"
+    respuesta = HttpResponse(
+        estadisticas_excel.informe(periodo),
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    respuesta["Content-Disposition"] = f'attachment; filename="informe-de-taza-{timezone.localdate():%Y-%m-%d}.xlsx"'
+    return respuesta
 
 
 @_staff_required

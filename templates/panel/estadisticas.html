@@ -1,58 +1,145 @@
 {% extends "panel/base_panel.html" %}
-{% load landing_tags %}
+{% load landing_tags static %}
 {% block title %}Estadísticas | Panel{% endblock %}
 {% block panel_content %}
+<div class="est" data-est>
 <div class="panel-page-head">
   <div>
     <h1>Estadísticas</h1>
-    <p>Cómo van tus encuentros y tus clientas. Lo que eliminaste no se cuenta.</p>
+    <p>Cómo van tus encuentros y tus clientas. Lo que quitaste o eliminaste no se cuenta.</p>
   </div>
-  <a class="panel-btn panel-btn--primary panel-btn--sm" href="{% url 'landing:panel_clientas' %}">Ver clientas</a>
+  <div class="panel-card-actions">
+    <a class="panel-btn panel-btn--ghost panel-btn--sm" href="{% url 'landing:panel_clientas' %}">Ver clientas</a>
+    {% if not ejemplo %}<a class="panel-btn panel-btn--primary panel-btn--sm" href="{% url 'landing:panel_estadisticas_excel' %}?periodo={{ periodo }}" download>⬇ Descargar Excel</a>{% endif %}
+  </div>
 </div>
+
+{% if ejemplo %}
+<p class="est-aviso"><strong>Datos de ejemplo.</strong> No son tus cifras: es para que veas cómo se llena. <a href="?periodo={{ periodo }}">Volver a mis datos</a></p>
+{% elif d.pagadas < 5 %}
+<p class="est-aviso">Los gráficos se llenan solos con cada pago confirmado. <a href="?ejemplo=1">Ver cómo quedará, con datos de ejemplo</a></p>
+{% endif %}
 
 <nav class="periodos" aria-label="Periodo">
-  {% for valor, texto in periodos %}<a href="?periodo={{ valor }}" {% if valor == periodo %}class="is-active" aria-current="true"{% endif %}>{{ texto }}</a>{% endfor %}
+  {% for valor, texto in periodos %}<a href="?periodo={{ valor }}{% if ejemplo %}&amp;ejemplo=1{% endif %}" {% if valor == periodo %}class="is-active" aria-current="true"{% endif %}>{{ texto }}</a>{% endfor %}
 </nav>
 
-<div class="panel-stats panel-stats--cuatro">
-  <div class="stat-box"><span class="stat-label">Recibido</span><strong>{{ d.recibido|pesos }}</strong></div>
-  <div class="stat-box"><span class="stat-label">Por cobrar</span><strong>{{ d.por_cobrar|pesos }}</strong></div>
-  <div class="stat-box"><span class="stat-label">Clientas que pagaron</span><strong>{{ d.clientas }}</strong></div>
-  <div class="stat-box"><span class="stat-label">Han vuelto</span><strong>{{ d.vuelven_pct }}%</strong><span class="panel-muted">{{ d.vuelven }} de {{ d.clientas }}</span></div>
-</div>
+<section class="est-hero">
+  <div class="est-hero-cifra">
+    <span>Recibido</span>
+    <strong data-contar="{{ d.recibido }}" data-prefijo="$">{{ d.recibido|pesos }}</strong>
+    {% if d.cambio is not None %}<em>{% if d.cambio >= 0 %}▲ {{ d.cambio }}%{% else %}▼ {% widthratio d.cambio 1 -1 %}%{% endif %} frente al periodo anterior</em>{% endif %}
+  </div>
+  {% if d.curva %}
+  <svg class="est-curva" viewBox="0 0 300 80" preserveAspectRatio="none" role="img" aria-label="Ingresos acumulados por mes">
+    <polygon points="0,80 {{ d.curva }} 300,80"/>
+    <polyline points="{{ d.curva }}"/>
+  </svg>
+  {% endif %}
+  <dl class="est-hero-datos">
+    <div><dt>Por cobrar</dt><dd data-contar="{{ d.por_cobrar }}" data-prefijo="$">{{ d.por_cobrar|pesos }}</dd></div>
+    <div><dt>Clientas que pagaron</dt><dd data-contar="{{ d.clientas }}">{{ d.clientas }}</dd></div>
+    <div><dt>Han vuelto</dt><dd data-contar="{{ d.vuelven_pct }}" data-sufijo="%">{{ d.vuelven_pct }}%</dd></div>
+  </dl>
+</section>
+
+{% if d.hallazgos %}
+<ul class="est-hallazgos">
+  {% for icono, titulo, dato, pie in d.hallazgos %}
+    <li><span aria-hidden="true">{{ icono }}</span><small>{{ titulo }}</small><strong>{{ dato }}</strong><small>{{ pie }}</small></li>
+  {% endfor %}
+</ul>
+{% endif %}
 
 {% if not d.inscritas %}
-<div class="panel-empty"><p>Todavía no hay inscripciones en este periodo. Las cifras aparecen solas a medida que lleguen.</p></div>
+<div class="panel-empty"><p>Todavía no hay inscripciones en este periodo.</p></div>
 {% else %}
 <section class="panel-section-card panel-bloque">
-  <h2>Recibido por mes</h2>
-  {% for mes, monto, ancho in d.meses %}
-    <div class="barra"><span class="barra-nombre">{{ mes }}</span><span class="barra-pista"><i class="barra-valor" style="width:{{ ancho }}%"></i></span><strong>{{ monto|pesos }}</strong></div>
-  {% empty %}<p class="panel-muted">Aún no hay pagos confirmados.</p>{% endfor %}
+  <h2>Ingresos por mes</h2>
+  {% if d.meses %}
+  <p class="leyenda"><span><i class="punto punto--nueva"></i>Nuevas</span><span><i class="punto punto--club"></i>Del Club</span></p>
+  <div class="columnas">
+    {% for m in d.meses %}
+      <div class="columna" tabindex="0" data-tip="{{ m.nombre }} {{ m.anio }}: {{ m.total|pesos }} · nuevas {{ m.nuevas|pesos }} · Club {{ m.club|pesos }}">
+        <div class="columna-pila">
+          {% if m.club %}<i class="seg--club" style="height:{{ m.alto_club|stringformat:'s' }}%"></i>{% endif %}
+          {% if m.nuevas %}<i class="seg--nueva" style="height:{{ m.alto_nuevas|stringformat:'s' }}%"></i>{% endif %}
+        </div>
+        <small>{{ m.nombre }}</small>
+      </div>
+    {% endfor %}
+  </div>
+  <details class="est-tabla"><summary>Ver las cifras</summary>
+    <table><thead><tr><th>Mes</th><th>Nuevas</th><th>Del Club</th><th>Total</th></tr></thead><tbody>
+      {% for m in d.meses %}<tr><td>{{ m.nombre }} {{ m.anio }}</td><td>{{ m.nuevas|pesos }}</td><td>{{ m.club|pesos }}</td><td>{{ m.total|pesos }}</td></tr>{% endfor %}
+    </tbody></table>
+  </details>
+  {% else %}<p class="panel-muted">Aún no hay pagos confirmados.</p>{% endif %}
 </section>
+
+<div class="est-par">
+  <section class="panel-section-card">
+    <h2>Quiénes vienen</h2>
+    <div class="dona-caja">
+      <svg class="dona" viewBox="0 0 42 42" role="img" aria-label="{{ d.nuevas }} nuevas y {{ d.club }} del Club">
+        <circle class="dona-fondo" cx="21" cy="21" r="15.915"/>
+        {% if d.pagadas %}
+        <circle class="dona-club" cx="21" cy="21" r="15.915"/>
+        <circle class="dona-nueva" cx="21" cy="21" r="15.915" style="stroke-dasharray:{{ d.nuevas_pct }} 100"/>
+        {% endif %}
+        <text x="21" y="21">{{ d.pagadas }}</text><text class="dona-pie" x="21" y="26.5">pagos</text>
+      </svg>
+      <ul>
+        <li><i class="punto punto--nueva"></i>Nuevas <strong>{{ d.nuevas }}</strong></li>
+        <li><i class="punto punto--club"></i>Del Club <strong>{{ d.club }}</strong></li>
+      </ul>
+    </div>
+  </section>
+  <section class="panel-section-card">
+    <h2>Del interés a la mesa</h2>
+    {% for texto, n, ancho in d.pasos %}
+      <div class="paso"><span>{{ texto }} <strong>{{ n }}</strong></span><span class="barra-pista"><i class="barra-valor" style="width:{{ ancho }}%"></i></span></div>
+    {% endfor %}
+    <p class="panel-muted">{{ d.pendientes }} pendientes · {{ d.canceladas }} canceladas · {{ d.espera }} en espera</p>
+  </section>
+</div>
 
 <section class="panel-section-card panel-bloque">
   <h2>Cupos por encuentro</h2>
   <p class="leyenda"><span><i class="punto punto--nueva"></i>Nuevas</span><span><i class="punto punto--club"></i>Del Club</span><span><i class="punto punto--libre"></i>Sin pagar</span></p>
   {% for f in d.encuentros %}
-    <a class="cupo" href="{% url 'landing:panel_encuentro' f.e.pk %}">
-      <span class="cupo-titulo"><strong>{{ f.e.titulo }}</strong> <span class="panel-muted">{{ f.e.fecha_hora|date:"j M Y"|default:"sin fecha" }}</span></span>
+    <a class="cupo" {% if not ejemplo %}href="{% url 'landing:panel_encuentro' f.e.pk %}"{% endif %}>
+      <span class="cupo-titulo"><strong>{{ f.e.titulo }}</strong> <span class="panel-muted">{{ f.e.fecha_hora|date:"j M Y"|default:"sin fecha" }}</span><b>{{ f.lleno }}%</b></span>
       <span class="barra-pista barra-pista--apilada">{% if f.nuevas %}<i class="seg seg--nueva" style="width:{{ f.ancho_nuevas|stringformat:'s' }}%"></i>{% endif %}{% if f.club %}<i class="seg seg--club" style="width:{{ f.ancho_club|stringformat:'s' }}%"></i>{% endif %}</span>
-      <span class="panel-muted">{{ f.pagadas }} de {{ f.e.cupos }} · {{ f.nuevas }} nueva{{ f.nuevas|pluralize }} · {{ f.club }} del Club · {{ f.recibido|pesos }}</span>
+      <span class="panel-muted">{{ f.pagadas }} de {{ f.e.cupos }} · {{ f.recibido|pesos }}</span>
     </a>
   {% endfor %}
 </section>
 
 <section class="panel-section-card panel-bloque">
-  <h2>En qué terminan las inscripciones</h2>
-  <ul class="conteo">
-    <li><strong>{{ d.inscritas }}</strong> en total</li>
-    <li><strong>{{ d.pagadas }}</strong> pagadas</li>
-    <li><strong>{{ d.pendientes }}</strong> pendientes</li>
-    <li><strong>{{ d.canceladas }}</strong> canceladas</li>
-    <li><strong>{{ d.espera }}</strong> en espera</li>
-  </ul>
+  <h2>¿Cuándo se inscriben?</h2>
+  <p class="panel-muted">Mientras más oscuro, más inscripciones. Sirve para elegir cuándo publicar.</p>
+  <div class="calor">
+    <span></span>{% for c in d.calor.0.1 %}<small>{{ c.dia }}</small>{% endfor %}
+    {% for franja, celdas in d.calor %}
+      <small>{{ franja }}</small>
+      {% for c in celdas %}<i class="n{{ c.nivel }}" tabindex="0" data-tip="{{ c.dia }} en la {{ c.franja }}: {{ c.n }}"></i>{% endfor %}
+    {% endfor %}
+  </div>
 </section>
+
+{% if d.top %}
+<section class="panel-section-card panel-bloque">
+  <h2>Tus clientas más fieles</h2>
+  <ol class="podio">
+    {% for c in d.top %}
+      <li><span class="podio-puesto">{{ forloop.counter }}</span>
+        <span>{% if ejemplo %}{{ c.nombre }}{% else %}<a href="{% url 'landing:panel_clienta' c.id %}">{{ c.nombre }}</a>{% endif %}<br><small>{{ c.confirmados }} encuentro{{ c.confirmados|pluralize }}</small></span>
+        <strong>{{ c.total|pesos }}</strong></li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}
 
 {% if d.preferencias %}
 <section class="panel-section-card panel-bloque">
@@ -67,6 +154,7 @@
 {% endif %}
 {% endif %}
 
+{% if not ejemplo %}
 <section class="panel-section-card panel-bloque">
   <h2>Entrega de kits de bienvenida</h2>
   <p class="panel-muted">Participantes nuevas con pago confirmado, de los próximos encuentros y de las últimas tres semanas.</p>
@@ -88,4 +176,7 @@
     </div>
   {% empty %}<p class="panel-muted">Por ahora, nadie.</p>{% endfor %}
 </section>
+{% endif %}
+</div>
+<script src="{% static 'js/estadisticas.js' %}" defer></script>
 {% endblock %}

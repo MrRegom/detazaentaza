@@ -74,6 +74,7 @@ urlpatterns = [
     path("panel/inscripciones/<int:pk>/excel/", ins.panel_excel, name="panel_excel"),
     path("panel/inscripciones/persona/<int:pk>/", ins.panel_persona, name="panel_persona"),
     path("panel/estadisticas/", est.panel_estadisticas, name="panel_estadisticas"),
+    path("panel/estadisticas/excel/", est.panel_estadisticas_excel, name="panel_estadisticas_excel"),
     path("panel/clientas/", est.panel_clientas, name="panel_clientas"),
     path("panel/clientas/<int:pk>/", est.panel_clienta, name="panel_clienta"),
     path("panel/kit/<int:pk>/", est.panel_kit, name="panel_kit"),
