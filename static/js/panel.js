@@ -143,6 +143,9 @@
   var esIphone = /iphone|ipad|ipod/i.test(navigator.userAgent);
   var instalada = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   if (esIphone && !instalada) { caja.querySelector("[data-app-iphone]").hidden = false; }
+    if (/macintosh/i.test(navigator.userAgent) && !navigator.maxTouchPoints && !instalada) {
+      caja.querySelector("[data-app-mac]").hidden = false;
+    }
 
   instalar.addEventListener("click", function () {
     if (!aviso) { return; }

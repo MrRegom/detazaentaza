@@ -505,6 +505,37 @@ class InscripcionTests(TestCase):
         self.client.post(eliminados, {"encuentro": self.e.pk})
         self.assertContains(self.client.get(reverse("landing:panel_encuentros")), editar)
 
+    def test_estadisticas_ficha_de_clienta_y_entrega_de_kits(self):
+        antes = Encuentro.objects.create(titulo="Encuentro pasado", fecha_hora=timezone.now() - timedelta(days=40))
+        Inscripcion.objects.create(
+            encuentro=antes, nombre="Ana Prueba", email="ana@example.com", estado="pagada", monto=25000,
+        )
+        self._inscribir()
+        nueva = Inscripcion.objects.get(encuentro=self.e)
+        url = reverse("landing:panel_estadisticas")
+        self.assertEqual(self.client.get(url).status_code, 302)  # solo el equipo
+        self._admin()
+        por_invitar = self.client.get(url).context["d"]["por_invitar"]
+        self.assertEqual(len(por_invitar), 0)  # ya está inscrita en lo que viene
+        Inscripcion.objects.filter(pk=nueva.pk).update(estado="pagada", tipo="nueva")
+        r = self.client.get(url)
+        d = r.context["d"]
+        self.assertEqual((d["recibido"], d["clientas"], d["vuelven"]), (45000, 1, 1))  # ya vino: esta vez paga como del Club
+        self.assertContains(r, "Marcar kit entregado")
+        kit = reverse("landing:panel_kit", args=[nueva.pk])
+        self.client.post(kit, {"volver": url})
+        self.assertIsNotNone(Inscripcion.objects.get(pk=nueva.pk).kit_entregado)
+        r = self.client.post(kit, {"volver": "https://otro.example/"})
+        self.assertTrue(r.url.startswith(url))
+        self.assertIsNone(Inscripcion.objects.get(pk=nueva.pk).kit_entregado)
+        self.assertContains(self.client.get(reverse("landing:panel_clientas"), {"q": "ana@"}), "Ana Prueba")
+        self.assertContains(
+            self.client.get(reverse("landing:panel_clienta", args=[nueva.pk])), "Encuentro pasado"
+        )
+        antes.eliminado = timezone.now()
+        antes.save()
+        self.assertEqual(self.client.get(url, {"periodo": "todo"}).context["d"]["recibido"], 20000)
+
     def test_pago_confirmado_detiene_los_recordatorios(self):
         self._inscribir()
         p = Inscripcion.objects.get()

@@ -4,6 +4,7 @@ from django.urls import path
 from . import views_app as app
 from . import views
 from . import views_inscripciones as ins
+from . import views_estadisticas as est
 
 app_name = "landing"
 
@@ -72,6 +73,10 @@ urlpatterns = [
     path("panel/inscripciones/<int:pk>/encuesta/", ins.panel_encuesta, name="panel_encuesta"),
     path("panel/inscripciones/<int:pk>/excel/", ins.panel_excel, name="panel_excel"),
     path("panel/inscripciones/persona/<int:pk>/", ins.panel_persona, name="panel_persona"),
+    path("panel/estadisticas/", est.panel_estadisticas, name="panel_estadisticas"),
+    path("panel/clientas/", est.panel_clientas, name="panel_clientas"),
+    path("panel/clientas/<int:pk>/", est.panel_clienta, name="panel_clienta"),
+    path("panel/kit/<int:pk>/", est.panel_kit, name="panel_kit"),
     path("panel/app.webmanifest", app.manifiesto, name="app_manifiesto"),
     path("panel/sw.js", app.servicio, name="app_servicio"),
     path("panel/avisos/suscribir/", app.suscribir, name="avisos_suscribir"),

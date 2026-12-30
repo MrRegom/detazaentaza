@@ -885,6 +885,7 @@ class Inscripcion(models.Model):
     cafe_nota = models.CharField(max_length=200, blank=True)
     cafe_momento = models.CharField(max_length=80, blank=True, default="", db_default="")
     eliminada = models.DateTimeField(null=True, blank=True, editable=False)
+    kit_entregado = models.DateTimeField(null=True, blank=True, editable=False)
     vence = models.DateTimeField(null=True, blank=True, editable=False)
     recordatorios = models.PositiveSmallIntegerField(default=0, db_default=0, editable=False)
     reservado_en = models.DateTimeField(null=True, blank=True, editable=False)

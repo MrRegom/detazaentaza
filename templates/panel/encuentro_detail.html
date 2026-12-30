@@ -67,6 +67,7 @@
         </div>
         <a class="panel-btn panel-btn--ghost panel-btn--sm" href="{{ p.enlace_wa }}" target="_blank" rel="noopener noreferrer">{% if p.whatsapp %}WhatsApp{% else %}Correo{% endif %}</a>
       </div>
+      {% if p.estado == "pagada" and p.tipo == "nueva" %}<div class="persona-pagar">{% include "panel/_kit.html" %}</div>{% endif %}
       {% if p.grupo_n > 1 %}<div class="persona-pagar">{% include "panel/_marcar_grupo.html" %}</div>{% endif %}
       {% if p.estado == "pendiente" or p.estado == "espera" %}<div class="persona-pagar">{% include "panel/_marcar_pagada.html" %}</div>{% endif %}
       <form method="post" action="{% url 'landing:panel_persona' p.pk %}" class="persona-cambios">

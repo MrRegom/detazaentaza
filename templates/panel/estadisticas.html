@@ -1,0 +1,91 @@
+{% extends "panel/base_panel.html" %}
+{% load landing_tags %}
+{% block title %}Estadísticas | Panel{% endblock %}
+{% block panel_content %}
+<div class="panel-page-head">
+  <div>
+    <h1>Estadísticas</h1>
+    <p>Cómo van tus encuentros y tus clientas. Lo que eliminaste no se cuenta.</p>
+  </div>
+  <a class="panel-btn panel-btn--primary panel-btn--sm" href="{% url 'landing:panel_clientas' %}">Ver clientas</a>
+</div>
+
+<nav class="periodos" aria-label="Periodo">
+  {% for valor, texto in periodos %}<a href="?periodo={{ valor }}" {% if valor == periodo %}class="is-active" aria-current="true"{% endif %}>{{ texto }}</a>{% endfor %}
+</nav>
+
+<div class="panel-stats panel-stats--cuatro">
+  <div class="stat-box"><span class="stat-label">Recibido</span><strong>{{ d.recibido|pesos }}</strong></div>
+  <div class="stat-box"><span class="stat-label">Por cobrar</span><strong>{{ d.por_cobrar|pesos }}</strong></div>
+  <div class="stat-box"><span class="stat-label">Clientas que pagaron</span><strong>{{ d.clientas }}</strong></div>
+  <div class="stat-box"><span class="stat-label">Han vuelto</span><strong>{{ d.vuelven_pct }}%</strong><span class="panel-muted">{{ d.vuelven }} de {{ d.clientas }}</span></div>
+</div>
+
+{% if not d.inscritas %}
+<div class="panel-empty"><p>Todavía no hay inscripciones en este periodo. Las cifras aparecen solas a medida que lleguen.</p></div>
+{% else %}
+<section class="panel-section-card panel-bloque">
+  <h2>Recibido por mes</h2>
+  {% for mes, monto, ancho in d.meses %}
+    <div class="barra"><span class="barra-nombre">{{ mes }}</span><span class="barra-pista"><i class="barra-valor" style="width:{{ ancho }}%"></i></span><strong>{{ monto|pesos }}</strong></div>
+  {% empty %}<p class="panel-muted">Aún no hay pagos confirmados.</p>{% endfor %}
+</section>
+
+<section class="panel-section-card panel-bloque">
+  <h2>Cupos por encuentro</h2>
+  <p class="leyenda"><span><i class="punto punto--nueva"></i>Nuevas</span><span><i class="punto punto--club"></i>Del Club</span><span><i class="punto punto--libre"></i>Sin pagar</span></p>
+  {% for f in d.encuentros %}
+    <a class="cupo" href="{% url 'landing:panel_encuentro' f.e.pk %}">
+      <span class="cupo-titulo"><strong>{{ f.e.titulo }}</strong> <span class="panel-muted">{{ f.e.fecha_hora|date:"j M Y"|default:"sin fecha" }}</span></span>
+      <span class="barra-pista barra-pista--apilada">{% if f.nuevas %}<i class="seg seg--nueva" style="width:{{ f.ancho_nuevas|stringformat:'s' }}%"></i>{% endif %}{% if f.club %}<i class="seg seg--club" style="width:{{ f.ancho_club|stringformat:'s' }}%"></i>{% endif %}</span>
+      <span class="panel-muted">{{ f.pagadas }} de {{ f.e.cupos }} · {{ f.nuevas }} nueva{{ f.nuevas|pluralize }} · {{ f.club }} del Club · {{ f.recibido|pesos }}</span>
+    </a>
+  {% endfor %}
+</section>
+
+<section class="panel-section-card panel-bloque">
+  <h2>En qué terminan las inscripciones</h2>
+  <ul class="conteo">
+    <li><strong>{{ d.inscritas }}</strong> en total</li>
+    <li><strong>{{ d.pagadas }}</strong> pagadas</li>
+    <li><strong>{{ d.pendientes }}</strong> pendientes</li>
+    <li><strong>{{ d.canceladas }}</strong> canceladas</li>
+    <li><strong>{{ d.espera }}</strong> en espera</li>
+  </ul>
+</section>
+
+{% if d.preferencias %}
+<section class="panel-section-card panel-bloque">
+  <h2>Lo que más piden</h2>
+  {% for titulo, barras in d.preferencias %}
+    <h3 class="barras-titulo">{{ titulo }}</h3>
+    {% for opcion, n, ancho in barras %}
+      <div class="barra"><span class="barra-nombre">{{ opcion }}</span><span class="barra-pista"><i class="barra-valor" style="width:{{ ancho }}%"></i></span><strong>{{ n }}</strong></div>
+    {% endfor %}
+  {% endfor %}
+</section>
+{% endif %}
+{% endif %}
+
+<section class="panel-section-card panel-bloque">
+  <h2>Entrega de kits de bienvenida</h2>
+  <p class="panel-muted">Participantes nuevas con pago confirmado, de los próximos encuentros y de las últimas tres semanas.</p>
+  {% for g in kits %}
+    <details class="kit-grupo" open>
+      <summary><strong>{{ g.e.titulo }}</strong> · {{ g.e.fecha_hora|date:"j/m" }} · {{ g.entregados }} de {{ g.personas|length }} entregados</summary>
+      {% for p in g.personas %}<div class="kit-fila"><span>{{ p.nombre }}</span>{% include "panel/_kit.html" %}</div>{% endfor %}
+    </details>
+  {% empty %}<p class="panel-muted">No hay kits por entregar.</p>{% endfor %}
+</section>
+
+<section class="panel-section-card panel-bloque">
+  <h2>Para volver a invitar</h2>
+  <p class="panel-muted">Ya vinieron y no están inscritas en lo que viene. Primero las que llevan más tiempo sin venir.</p>
+  {% for c in d.por_invitar %}
+    <div class="kit-fila">
+      <span><a href="{% url 'landing:panel_clienta' c.id %}">{{ c.nombre }}</a><br><span class="panel-muted">Última vez: {{ c.ultima|date:"j M Y" }} · ha venido {{ c.visitas }}</span></span>
+      {% if c.enlace_wa %}<a class="panel-btn panel-btn--ghost panel-btn--sm" href="{{ c.enlace_wa }}" target="_blank" rel="noopener noreferrer">Invitar</a>{% endif %}
+    </div>
+  {% empty %}<p class="panel-muted">Por ahora, nadie.</p>{% endfor %}
+</section>
+{% endblock %}

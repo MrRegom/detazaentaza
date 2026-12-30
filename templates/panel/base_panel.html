@@ -40,6 +40,7 @@
       <div class="panel-container panel-tabs-inner">
         <a href="{% url 'landing:panel_dashboard' %}" class="{% if active_tab == 'agenda' %}is-active{% endif %}">Agenda</a>
         <a href="{% url 'landing:panel_encuentros' %}" class="{% if active_tab == 'inscripciones' %}is-active{% endif %}">Inscripciones</a>
+        <a href="{% url 'landing:panel_estadisticas' %}" class="{% if active_tab == 'estadisticas' %}is-active{% endif %}">Estadísticas</a>
         <a href="{% url 'landing:panel_album_list' %}" class="{% if active_tab == 'galeria' %}is-active{% endif %}">Galería</a>
         <a href="{% url 'landing:panel_testimonial_list' %}" class="{% if active_tab == 'testimonios' %}is-active{% endif %}">Testimonios</a>
         <a href="{% url 'landing:panel_brand' %}" class="{% if active_tab == 'marca' %}is-active{% endif %}">Fotos y contacto</a>
@@ -54,9 +55,10 @@
       <a href="{% url 'landing:panel_encuentros' %}" {% if active_tab == 'inscripciones' %}class="is-active" aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.5"/><path d="M3 20c0-3.6 2.7-5.6 6-5.6s6 2 6 5.6M16 5.2a3.5 3.5 0 010 6.6M18 14.8c1.9.8 3 2.6 3 5.2"/></svg><span>Inscritas</span></a>
       <a href="{% url 'landing:panel_album_list' %}" {% if active_tab == 'galeria' %}class="is-active" aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M5 18l5.5-5 4 3.5 2.5-2 3.5 3"/></svg><span>Galería</span></a>
       <a href="{% url 'landing:panel_brand' %}" {% if active_tab == 'marca' %}class="is-active" aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a2 2 0 012-2h2l1.5-2h5L16 7h2a2 2 0 012 2v8a2 2 0 01-2 2H6a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.3"/></svg><span>Fotos</span></a>
-      <details class="ios-mas{% if active_tab == 'testimonios' or active_tab == 'sobre' or active_tab == 'mensajes' or active_tab == 'usuarios' %} is-active{% endif %}">
+      <details class="ios-mas{% if active_tab == 'estadisticas' or active_tab == 'testimonios' or active_tab == 'sobre' or active_tab == 'mensajes' or active_tab == 'usuarios' %} is-active{% endif %}">
         <summary><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>Más</span></summary>
         <div class="ios-hoja">
+          <a href="{% url 'landing:panel_estadisticas' %}">Estadísticas y clientas</a>
           <a href="{% url 'landing:panel_testimonial_list' %}">Testimonios</a>
           <a href="{% url 'landing:panel_about' %}">Sobre mí</a>
           <a href="{% url 'landing:panel_messages' %}">Mensajes de WhatsApp</a>

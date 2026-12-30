@@ -1,0 +1,30 @@
+{% extends "panel/base_panel.html" %}
+{% load landing_tags %}
+{% block title %}{{ c.nombre }} | Panel{% endblock %}
+{% block panel_content %}
+<div class="panel-page-head">
+  <div><h1>{{ c.nombre }}</h1><p>{% if c.whatsapp %}+{{ c.whatsapp }}{% endif %}{% if c.email %} · {{ c.email }}{% endif %}</p></div>
+  <div class="panel-card-actions">
+    <a class="panel-btn panel-btn--ghost panel-btn--sm" href="{% url 'landing:panel_clientas' %}">Volver</a>
+    {% if c.enlace_wa %}<a class="panel-btn panel-btn--primary panel-btn--sm" href="{{ c.enlace_wa }}" target="_blank" rel="noopener noreferrer">{% if c.whatsapp %}WhatsApp{% else %}Correo{% endif %}</a>{% endif %}
+  </div>
+</div>
+<div class="panel-stats">
+  <div class="stat-box"><span class="stat-label">Ha venido</span><strong>{{ c.visitas }}</strong></div>
+  <div class="stat-box"><span class="stat-label">Ha pagado</span><strong>{{ c.total|pesos }}</strong></div>
+  <div class="stat-box"><span class="stat-label">Suele pedir</span><strong class="stat-texto">{{ c.favorito|default:"—" }}</strong></div>
+</div>
+<h2>Su historial</h2>
+<div class="panel-form-layout">
+  {% for p in c.historial %}
+    <article class="panel-section-card persona persona--{{ p.estado }}">
+      <strong>{{ p.encuentro.titulo }}</strong>
+      <p class="panel-muted">{{ p.encuentro.fecha_hora|date:"j M Y, H:i"|default:"Sin fecha" }} · {{ p.get_estado_display }}{% if p.eliminada %} (quitada de la lista){% endif %} · {{ p.monto|pesos }}</p>
+      <p class="panel-muted">Se inscribió el {{ p.creada|date:"j/m/Y H:i" }}{% if p.titular %} (la anotó {{ p.titular.nombre }}){% endif %}{% if p.pagada_en %} · pagó el {{ p.pagada_en|date:"j/m/Y" }}{% endif %}</p>
+      {% if p.pedido_cafe %}<p class="panel-muted">Pidió: {{ p.pedido_cafe }}{% if p.cafe_nota %} ({{ p.cafe_nota }}){% endif %}</p>{% endif %}
+      {% if p.estado == "pagada" and p.tipo == "nueva" %}{% include "panel/_kit.html" %}{% endif %}
+      <p><a class="panel-link-quiet" href="{% url 'landing:panel_encuentro' p.encuentro_id %}">Ver el encuentro</a></p>
+    </article>
+  {% endfor %}
+</div>
+{% endblock %}
